@@ -21,7 +21,6 @@ Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
 - `StepfileLogger.cs` – raport „krok po kroku” (argument `sid`, `<stepfiles>`).
 - `Labels.xml` – wszystkie teksty UI (`<pl>`, `<en>`); `Config.xml` – przykładowa konfiguracja z komentarzami.
 - `TestData\` – 25 przykładowych faktur FA(3) z oficjalnego API (xmls + pdfs), XSD, XSLT (`Custom\IV*.xslt` = nasz arkusz z edycją; `MF\` = arkusz MF).
-- `tools\Update-SolutionFolders.ps1` – odświeża w `KSeF-Viewer.sln` foldery rozwiązania `docs` i `TestData` (widoczne w Solution Explorer). Uruchom po dodaniu/usunięciu plików w tych katalogach.
 
 ## Build / uruchomienie
 

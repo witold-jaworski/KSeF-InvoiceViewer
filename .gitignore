@@ -33,3 +33,6 @@ TestData/invoices/logs/*
 TestData/invoices/results/*
 !TestData/invoices/logs/.gitkeep
 !TestData/invoices/results/.gitkeep
+
+# --- Narzędzia pomocnicze (lokalne) ---
+/tools/
