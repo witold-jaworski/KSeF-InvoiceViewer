@@ -22,8 +22,8 @@ argumenty wywołania, plik konfiguracji, tryb wsadowy oraz znane problemy.
 
 Projekt `InvoiceViewer` (WinForms, .NET Framework 4.8, `WinExe`). Główne klasy:
 
-| Klasa | Plik | Odpowiedzialność |
-|---|---|---|
+|  Klasa  |   Plik   | Do czego służy |
+|----|----|----|
 | `Program` | `Program.cs` | `Main()`: analiza argumentów (`Program.Args` – słownik par klucz/wartość), wczytanie `Labels.xml` i pliku konfiguracji, kompilacja arkuszy XSLT (`Program.Layout`), wybór trybu pracy. Zawiera też statyczną „bibliotekę” procedur: `XmlToHtml()`, `XmlToHtmlString()`, `ExportToHtml()`, `FullPath()`, `UserDataPath()`, `Label()`, `Cnf()`… |
 | `Program.Layout` | `Program.cs` | Skompilowany arkusz transformacji (`XslCompiledTransform`). Dla arkusza wielojęzycznego przechowuje słownik wariantów wg kodu kraju nabywcy (klucz `"*"` = domyślny). |
 | `VisualSettings` | `Program.cs` | Struktura z flagami wyglądu okna (lista widoczna, edycja włączona, `browserUI`, `printToPDF`…), ustalana na podstawie argumentów. |

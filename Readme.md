@@ -20,10 +20,10 @@ Program pracuje w dwóch trybach:
 ## Wymagania
 
 - Windows 10/11 (lub Windows Server z zainstalowanym WebView2 Runtime),
-- Visual Studio 2022 z obciążeniem „.NET desktop development” (.NET Framework 4.8 Developer Pack),
+- Visual Studio 2022 z komponentem „.NET desktop development” (.NET Framework 4.8 Developer Pack),
 - NuGet: `Microsoft.Web.WebView2` 1.0.2045.28 (odtwarzany automatycznie, por. `packages.config`),
 - opcjonalnie: Microsoft Outlook (przycisk „Wyślij” – interop ładowany dynamicznie z GAC),
-- opcjonalnie: `wkhtmltopdf.exe` (konwersja HTML→PDF w trybie wsadowym, licencja LGPL-3.0).
+- opcjonalnie: `wkhtmltopdf.exe` (konwersja HTML→PDF w trybie wsadowym bez zalogowanego użytkownika, licencja LGPL-3.0).
 
 ## Kompilacja i pierwsze uruchomienie
 
@@ -98,4 +98,4 @@ co Mozilla Firefox. Copyright © 2023-2026 Witold Jaworski.
 
 Komponenty zewnętrzne mają własne licencje: Microsoft WebView2 SDK (licencja typu BSD),
 wkhtmltopdf (LGPL-3.0, nie jest częścią repozytorium). Przykładowe faktury, schematy XSD i arkusz
-wizualizacji MF pochodzą z oficjalnych materiałów Ministerstwa Finansów.
+wizualizacji MF pochodzą z oficjalnych materiałów Ministerstwa Finansów lub są udostępniane na licencjach zgodnych z MPL-2.0.
