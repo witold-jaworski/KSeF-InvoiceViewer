@@ -14,8 +14,8 @@ Program pracuje w dwóch trybach:
   plików `*.xml` (argument `toPDF`, `transform`). Przeznaczony do wywoływania z innych programów
   (VBA, harmonogram zadań).
 
-> Ten plik jest przeznaczony dla programistów. Instrukcja użytkownika końcowego to dokument Word
-> „KSeF Invoice Viewer.doc”, rozpowszechniany razem z programem.
+> Ten plik jest przeznaczony dla programistów. Instrukcja użytkownika końcowego:
+> [Invoice Viewer.pdf](Invoice%20Viewer.pdf) (eksport z dokumentu Word „KSeF Invoice Viewer.doc”).
 
 ## Wymagania
 
@@ -83,7 +83,9 @@ Pełna lista argumentów, opis pliku konfiguracji i architektury: [docs/Technica
 
 ## Dokumentacja użytkownika
 
-Instrukcja użytkownika jest redagowana w Wordzie przez autora. W repozytorium nie ma ani oryginału
+Aktualna wersja instrukcji użytkownika: [Invoice Viewer.pdf](Invoice%20Viewer.pdf).
+
+Instrukcja jest redagowana w Wordzie przez autora. W repozytorium nie ma ani oryginału
 `*.doc`, ani jego roboczej kopii `Invoice Viewer.docm` (są w `.gitignore`). Proponowane zmiany
 w instrukcji są wprowadzane w kopii `*.docm` w trybie recenzji (śledzenia zmian) i przekazywane
 autorowi jako `update.docm` – patrz [docs/TechnicalNotes.md](docs/TechnicalNotes.md#dokumentacja-użytkownika).

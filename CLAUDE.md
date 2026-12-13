@@ -62,3 +62,6 @@ Oryginał: `C:\Users\Hyperbook\Documents\ZigZak\KSeF\Invoice Viewer\KSeF Invoice
 3. Przy commicie kopiuj `Invoice Viewer.docm` → `update.docm` obok `*.doc` (nadpisz), **tylko gdy `Invoice Viewer.docm` się zmienił**
    (porównaj zawartość, np. `cmp`; brak `update.docm` = zmiana).
    Autor sam przegląda `update.docm` i zapisuje finalny `*.doc`.
+4. Przy każdym **push** wyeksportuj oryginalny `*.doc` (nie `.docm`!) do PDF: Word COM, `Documents.Open` read-only,
+   `ExportAsFixedFormat` (format 17, OptimizeFor print, zakładki z nagłówków) → `Invoice Viewer.pdf` w katalogu głównym
+   (plik jest w repozytorium, link w `Readme.md`); zatwierdź go przed push, jeżeli się zmienił.
