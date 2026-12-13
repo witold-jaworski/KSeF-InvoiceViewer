@@ -14,10 +14,11 @@ Program pracuje w dwóch trybach:
   plików `*.xml` (argument `toPDF`, `transform`). Przeznaczony do wywoływania z innych programów
   (VBA, harmonogram zadań).
 
-> Ten plik jest przeznaczony dla programistów. Instrukcja użytkownika końcowego:
-> [Invoice Viewer.pdf](Invoice%20Viewer.pdf) (eksport z dokumentu Word „KSeF Invoice Viewer.doc”).
+> [!NOTE]
+>Ten plik jest przeznaczony dla programistów. Instrukcję dla użytkownika końcowego znajdziesz w 
+> [Invoice Viewer.pdf](Invoice%20Viewer.pdf).
 
-## Wymagania
+## Wymagania dla kompilacji i uruchomienia
 
 - Windows 10/11 (lub Windows Server z zainstalowanym WebView2 Runtime),
 - Visual Studio 2022 z komponentem „.NET desktop development” (.NET Framework 4.8 Developer Pack),
@@ -80,18 +81,6 @@ InvoiceViewer.exe mode viewer config "..\..\Config.xml" toPDF * srcDir "C:\Faktu
 ```
 
 Pełna lista argumentów, opis pliku konfiguracji i architektury: [docs/TechnicalNotes.md](docs/TechnicalNotes.md).
-
-## Dokumentacja użytkownika
-
-Aktualna wersja instrukcji użytkownika: [Invoice Viewer.pdf](Invoice%20Viewer.pdf).
-
-Instrukcja jest redagowana w Wordzie przez autora. W repozytorium nie ma ani oryginału
-`*.doc`, ani jego roboczej kopii `Invoice Viewer.docm` (są w `.gitignore`). Proponowane zmiany
-w instrukcji są wprowadzane w kopii `*.docm` w trybie recenzji (śledzenia zmian) i przekazywane
-autorowi jako `update.docm` – patrz [docs/TechnicalNotes.md](docs/TechnicalNotes.md#dokumentacja-użytkownika).
-
-Jeżeli zmieniasz zachowanie programu, dopisz też wpis do `InvoiceViewer\Spis zmian.txt`
-i podnieś numer wersji w `InvoiceViewer\Properties\AssemblyInfo.cs`.
 
 ## Licencja
 

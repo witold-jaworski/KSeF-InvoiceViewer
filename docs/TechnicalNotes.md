@@ -46,7 +46,7 @@ Teksty interfejsu są w `Labels.xml` (element = klucz, elementy potomne `<pl>`, 
 ```
 
 - Pliki w `<XMLdir>` i `<PDFdir>` są parowane po nazwie (bez rozszerzenia).
-- Plik HTML jest tworzony przy pierwszym „zajrzeniu” do faktury (umożliwia zmianę arkusza w trakcie pracy).
+- Plik HTML jest tworzony przy pierwszym „zajrzeniu” do faktury (to umożliwia zmianę arkusza transformacji w trakcie pracy).
 - Parametry arkusza XSLT przekazuje `XsltArgumentList` (argument `toXslt`, element `<Logo>`, sekcja `<Export>`).
 - Opcja `line-breaks` zamienia w `<body>` wynikowego HTML sekwencje CRLF na `<br/>`
   (`Program.XmlToHtmlString()`); przy edycji `Invoice.SetField()` zamienia `<br>` z powrotem na CRLF.
@@ -143,7 +143,7 @@ WebView2 nie działa w sesji bez zalogowanego użytkownika (konto SYSTEM, harmon
 Komunikaty błędów w tej sesji trafiają na standardowe wyjście zamiast do `MessageBox`.
 
 `WkHtmlToPdf` uruchamia proces z przekierowanym tylko wejściem – **nie przekierowuj** stdout/stderr
-(przy `--log-level info` program „zacina się” co kilka plików). Zawieszenie wykrywane jest po
+(bo przy `--log-level info` program „zacina się” co kilka plików). Zawieszenie zewnętrznego konwertera wykrywane jest po
 `IdleSeconds` bez aktywności.
 
 ## Pliki i foldery robocze
@@ -155,7 +155,7 @@ Komunikaty błędów w tej sesji trafiają na standardowe wyjście zamiast do `M
 
 ## Wdrożenie (pliki wynikowe)
 
-Program jest „portable” – wystarczy skopiować do folderu:
+Program jest „przenośny” („portable”) – wystarczy skopiować do folderu:
 
 - `InvoiceViewer.exe`, opcjonalnie `InvoiceViewer.exe.config`,
 - `Microsoft.Web.WebView2.Core.dll`, `Microsoft.Web.WebView2.WinForms.dll`, folder `runtimes\`,
@@ -188,20 +188,6 @@ wsh.Run """C:\Program\InvoiceViewer.exe"" mode editor", 4, True   ' 4 = normalne
 ## Dokumentacja użytkownika
 
 Instrukcja użytkownika („KSeF Invoice Viewer.doc”) jest utrzymywana przez autora poza repozytorium.
-Procedura wprowadzania zmian (także przez asystentów AI):
-
-1. Jeżeli obok oryginalnego `*.doc` istnieje `update.docm` – skopiuj go do katalogu głównego projektu
-   jako `Invoice Viewer.docm`. W przeciwnym razie zapisz `*.doc` jako `Invoice Viewer.docm`
-   (Word, z zachowaniem zgodności z poprzednimi wersjami – tryb zgodności dokumentu bez zmian).
-2. Zmiany wprowadzaj w `Invoice Viewer.docm` w trybie recenzji (śledzenie zmian).
-3. Przy commicie skopiuj `Invoice Viewer.docm` jako `update.docm` obok oryginalnego `*.doc` (nadpisz) –
-   tylko wtedy, gdy `Invoice Viewer.docm` uległ zmianie (różni się od istniejącego `update.docm`).
-   Autor przegląda `update.docm` i sam zapisuje finalny `*.doc` (kontrola układu stron i ilustracji).
-4. Przy każdym push wyeksportuj oryginalny `*.doc` do `Invoice Viewer.pdf` w katalogu głównym
-   (Word, `ExportAsFixedFormat`) i zatwierdź go, jeżeli się zmienił. Ten PDF jest w repozytorium
-   jako publikowana wersja instrukcji.
-
-`Invoice Viewer.docm` i skrót `*.doc.lnk` są wykluczone z repozytorium (`.gitignore`).
 
 ## Konwencje
 
