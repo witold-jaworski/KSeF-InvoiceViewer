@@ -1,4 +1,10 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
+<!--
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/.
+   Copyright (c) 2023-2026 Witold Jaworski
+-->
 <!-- Plik konfiguracyjny dla programu InvoiceViewer.exe (pełni też rolę zasobów programu, stąd przy niektórych elementach komentarze "nie zmieniaj") -->
 <config>
   <!-- Folder z plikami przetworzonymi przez FromPDF (*.xml, *.invld, *.err), które sa wyświetlane na liście 

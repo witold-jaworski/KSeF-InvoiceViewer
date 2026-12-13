@@ -1,0 +1,62 @@
+# CLAUDE.md – KSeF Invoice Viewer
+
+Szybka ściąga dla Claude. Szczegóły: [Readme.md](Readme.md), [docs/TechnicalNotes.md](docs/TechnicalNotes.md).
+Z użytkownikiem rozmawiaj po polsku.
+
+## Co to jest
+
+WinForms, .NET Framework 4.8, C# (`InvoiceViewer\InvoiceViewer.csproj`, solucja `KSeF-Viewer.sln`).
+Wizualizacja faktur KSeF (XML FA(2)/FA(3)) przez XSLT → HTML w WebView2. Tryb interaktywny
+(porównanie PDF ↔ wizualizacja, zmiana statusu `*.xml`/`*.invld`/`*.err`, edycja pól z walidacją XSD)
+i wsadowy (`toPDF`, `transform`: XML → HTML/PDF, wywoływany z VBA/harmonogramu).
+Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
+
+## Mapa kodu
+
+- `Program.cs` – `Main()` (argumenty w parach `klucz wartość`, klasa `Program.Args`), konfiguracja, `Program.Layout` (XSLT), metody statyczne (`XmlToHtmlString`, `FullPath`, `Label`, `Cnf`, `UserDataPath`).
+- `MainForm.cs` – okno, 2× WebView2, edycja (`OnMessageReceived` ← `postMessage("id:<tag>:<wartość>")`), eksport, `PrintToPdfAsync`.
+- `Invoice.cs` – dokument (`ListViewItem`): status, edycja (`Edit/SetField/Verify/ApplyEdits`), błędy (`Error/XPath` → `tag="error"`).
+- `SerializableSettings.cs` – `Config.xml` (read-only) + `%AppData%\InvoiceViewer\UserSettings.xml`; ustawienia druku.
+- `Html2Pdf\` – wsadowe HTML→PDF: `Converter` wybiera `External` (`htmlToPdfCmd`) › `WkHtmlToPdf` (exe obok programu) › WebView2.
+- `StepfileLogger.cs` – raport „krok po kroku” (argument `sid`, `<stepfiles>`).
+- `Labels.xml` – wszystkie teksty UI (`<pl>`, `<en>`); `Config.xml` – przykładowa konfiguracja z komentarzami.
+- `TestData\` – 25 przykładowych faktur FA(3) z oficjalnego API (xmls + pdfs), XSD, XSLT (`Custom\IV*.xslt` = nasz arkusz z edycją; `MF\` = arkusz MF).
+
+## Build / uruchomienie
+
+```
+"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" KSeF-Viewer.sln -p:Configuration=Debug -v:minimal
+```
+Wynik: `InvoiceViewer\bin\Debug\InvoiceViewer.exe`. Bez argumentów pokazuje tylko „O programie”.
+Argumenty debugowania – w `InvoiceViewer.csproj.user` (nie w repo). Brak testów automatycznych;
+szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `TestData\invoices\xmls\*.xml`.
+`Config.xml` zawiera na razie lokalne ścieżki autora – nie zmieniaj ich bez prośby.
+
+## Zasady
+
+- **Nagłówek MPL-2.0** na początku każdego nowego pliku źródłowego (`*.cs`, nasze `*.xslt`, `*.xml`
+  programu). Pomijaj pliki auto-generowane (`Properties\*.Designer.cs`) i materiały MF (`TestData\XSLT\MF`, `TestData\XSD`).
+  ```
+  // This Source Code Form is subject to the terms of the Mozilla Public
+  // License, v. 2.0. If a copy of the MPL was not distributed with this
+  // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+  // Copyright (c) 2023-2026 Witold Jaworski
+  ```
+  W XML/XSLT ten sam tekst jako `<!-- ... -->` zaraz po deklaracji `<?xml ...?>`. Zachowuj BOM i CRLF plików.
+- Komentarze w kodzie po polsku; teksty UI tylko przez `Labels.xml` (oba języki).
+- Zmiana funkcjonalna → wpis w `InvoiceViewer\Spis zmian.txt` (data, wersja, zmienione moduły, szczegóły)
+  + podniesienie `AssemblyVersion`/`AssemblyFileVersion`.
+- Nowe ustawienie konfiguracji → komentarz w `Config.xml` + opis w `docs/TechnicalNotes.md` i w instrukcji użytkownika.
+- Nie commituj: `Uwagi.txt` (prywatne notatki autora – można czytać), `*.lnk`, `Invoice Viewer.docm`, `bin/`, `obj/`, `packages/`.
+- Git: lokalne repo, gałąź `main`, autor commitów „Witold Jaworski”, stopka `Co-Authored-By` Claude.
+
+## Instrukcja użytkownika (Word)
+
+Oryginał: `C:\Users\Hyperbook\Documents\ZigZak\KSeF\Invoice Viewer\KSeF Invoice Viewer.doc`
+(skrót `KSeF Invoice Viewer.doc.lnk` w katalogu głównym).
+
+1. Jeżeli obok `*.doc` jest `update.docm` → skopiuj go do katalogu głównego jako `Invoice Viewer.docm`.
+   Inaczej: Word COM, `SaveAs2` `*.doc` → `Invoice Viewer.docm` (format 13, `CompatibilityMode` = dotychczasowy, czyli 11).
+2. Zmiany w `Invoice Viewer.docm` tylko w trybie recenzji (`TrackRevisions = true`) i tylko gdy potrzebne.
+3. Przy każdym commicie kopiuj `Invoice Viewer.docm` → `update.docm` obok `*.doc` (nadpisz).
+   Autor sam przegląda `update.docm` i zapisuje finalny `*.doc`.

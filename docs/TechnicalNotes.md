@@ -201,6 +201,9 @@ Procedura wprowadzania zmian (także przez asystentów AI):
 
 ## Konwencje
 
+- Każdy plik źródłowy (`*.cs`, własne `*.xslt` i `*.xml` programu) zaczyna się nagłówkiem licencji MPL-2.0
+  (wzór w dowolnym pliku `*.cs`; w XML jako komentarz po deklaracji `<?xml ...?>`). Wyjątki: pliki
+  generowane automatycznie (`Properties\*.Designer.cs`) i materiały MF (`TestData\XSD`, `TestData\XSLT\MF`).
 - Komentarze w kodzie i komunikaty – po polsku; teksty interfejsu wyłącznie w `Labels.xml` (pl i en).
 - Każdą zmianę funkcjonalną opisz w `InvoiceViewer\Spis zmian.txt` (data, wersja, zmienione moduły, szczegóły)
   i podnieś `AssemblyVersion`/`AssemblyFileVersion` w `Properties\AssemblyInfo.cs`.
