@@ -29,7 +29,7 @@ namespace InvoiceViewer.Html2Pdf
 																	  //Jeżeli w argumentach wskazano zewnętrzny program:
 			if (progArgs.ContainsKey("htmlToPdfCmd"))
 			{ 
-				_processor = new External(progArgs["htmlToPdfCmd"]); 
+				_processor = new External(progArgs["htmlToPdfCmd"], settings); 
 			}
 			else if (WkHtmlToPdf.PathToExecutable != null)
 			{ 
@@ -51,7 +51,17 @@ namespace InvoiceViewer.Html2Pdf
 				for (int i = 0; i < invoices.Count; i++)
 				{
 					var invoice = invoices[i] as Invoice;
-					var htmlFilePath = invoice.UrlHTML().LocalPath; //Tworzy plik *.html i zwraca jego ścieżkę
+					string htmlFilePath;
+					try
+					{
+						htmlFilePath = invoice.UrlHTML().LocalPath; //Tworzy plik *.html i zwraca jego ścieżkę
+					}
+					catch (Exception ex) //np. błąd transformacji XSLT: zgłoś go i przejdź do następnej faktury
+					{
+						Program.BatchLogger?.LogFailure(invoice.Text + ".xml", $"Błąd podczas tworzenia pliku HTML:\n{ex.Message}");
+						Console.WriteLine($"{invoice.Text}: {ex.Message}");
+						continue;
+					}
 					_processor.Process(htmlFilePath);
 					//Posprzątaj po sobie (na wszelki wypadek daj programowi czas na "odczepienie" się od pliku źródłowego)
 					WaitForDelete(htmlFilePath);

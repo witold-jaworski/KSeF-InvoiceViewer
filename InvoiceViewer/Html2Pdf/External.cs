@@ -21,8 +21,11 @@ namespace InvoiceViewer.Html2Pdf
 		//Tworzy procesor na podstawie argumentu z linii poleceń InvoiceViewer
 		//Argumenty:
 		//	htmlToPdfCmd: "ścieżka do programu[;opcjonalne, stałe argumenty]"
-		public External(string htmlToPdfCmd) 
+		//	settings:		obiekt reprezentujący plik konfiguracyjny (limity czasu: Export/CLI/Timeout)
+		public External(string htmlToPdfCmd, SerializableSettings settings) 
 		{
+			ReadTimeouts(settings);
+
 			//Przygotowanie parametrów wywołania programu:
 			var cmds = htmlToPdfCmd.Split(';');
 			_exePath = cmds[0];
@@ -47,14 +50,19 @@ namespace InvoiceViewer.Html2Pdf
 
 			try
 			{
+				DeleteOldPdf(pdfFilePath); //aby stary plik nie został uznany za wynik tej konwersji
 				using (Process process = System.Diagnostics.Process.Start(startInfo))
 				{
 					process.WaitForExit();
 
-					if (process.ExitCode == 0)
+					if (process.ExitCode != 0)
+						ReportFailure(pdfFilePath, process.ExitCode);
+					//Kod 0 nie wystarczy: plik PDF musi być kompletny. Gdy nie jest - czekamy na niego co najwyżej IdleSeconds
+					//(np. gdy wywołany program to skrypt *.cmd, który zakończył się przed właściwym konwerterem)
+					else if (WaitForCompletePdf(pdfFilePath, _idleLimitSeconds * 1000, _checkMiliseconds))
 						ReportSuccess(pdfFilePath);
 					else
-						ReportFailure(pdfFilePath, process.ExitCode);
+						ReportIncomplete(pdfFilePath);
 				}
 			}
 			catch (Exception ex)

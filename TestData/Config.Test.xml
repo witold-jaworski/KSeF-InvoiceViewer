@@ -1,0 +1,118 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!-- Konfiguracja testowa InvoiceViewer.exe (por. tests\Test-BatchToPdf.ps1). Ścieżki względne liczone są od folderu programu (InvoiceViewer\bin\Debug lub \Release)
+     i wskazują na dane z folderu TestData. Pozostałe ustawienia - jak w InvoiceViewer\Config.xml. -->
+<config>
+  <!-- Folder z plikami faktur (*.xml, *.invld, *.err), które są wyświetlane na liście -->
+  <XMLdir>..\..\..\TestData\invoices\xmls\</XMLdir>
+	
+  <!-- Folder ze źródłowymi plikami PDF (ich nazwy muszą odpowiadać plikom z XMLdir) -->
+  <PDFdir>..\..\..\TestData\invoices\pdfs\</PDFdir>
+	
+  <!-- Folder na tymczasowe pliki *.html, wygenerowane z plików z folderu XMLdir -->
+  <HTMLdir>..\..\..\TestData\invoices\results\</HTMLdir>
+	
+  <!-- opcjonalny folder na pliki z komunikatami o przetworzeniu kolejnych kroków zadania wsadowego -->
+  <stepfiles>..\..\..\TestData\invoices\logs\</stepfiles>
+  <stepfilesEncode>windows-1250</stepfilesEncode>
+	
+  <!-- arkusze transformacji (wizualizacja faktury KSeF w HTML). Ustawione na liście w takiej kolejności, jak tutaj. Pierwszy z nich jest domyślny -->
+  <XSLfile name="Aplikacja Podatnika" editable="1">..\..\..\TestData\XSLT\Custom\IV.xslt</XSLfile>
+  <XSLfile name="Wizualizacja wg MF">..\..\..\TestData\XSLT\MF\FA_3.xslt</XSLfile>
+	
+  <!-- Pola, które można edytować: (nazwy rozdzielaj średnikiem, wstaw go także za ostatnią). Jeżeli pole jest numeryczne - poprzedź jego nazwę "#", np #P_13_1  -->
+  <EditableFields>AdresL1;AdresL2;Nazwa;Email;Telefon;IDNabywcy;P_1;P_1M;WZ;P_6;#P_13_1;#P_14_1;PrzyczynaKorekty;OkresFaKorygowanej;NrFaKorygowany;NrKlienta;StopkaFaktury;Klucz;Wartosc;OpisPlatnosci;TerminOpis;Termin;Powod;DataZaplaty;DataZaplatyCzesciowej;P_7;P_7Z;Indeks;IndeksZ;GTIN;GTINZ;PKWiU;PKWiUZ;CN;CNZ;PKOB;PKOBZ;P_8A;P_8AZ;GTU;GTUZ;P_19A;P_19B;P_19C;P_22C;P_22C1;P_22D;P_22D1;P_22BMK;P_22BMD;P_22BK;P_22BNR;P_22BRP;P_22B;P_22B1;P_22B2;P_22B3;P_22B4;P_22BT;WarunkiSkonta;WysokoscSkonta;NrUmowy;DataUmowy;DataZamowienia;NrZamowienia;NrPartiiTowaru;WarunkiDostawy;</EditableFields>
+  <!-- Sekcje wykluczone z edycji (możesz podać albo lokalną nazwę elementu, albo XPath (zaczynając ją od "//") -->
+  <DoNotModify>Podmiot1;//ksf:Informacje[2];//ksf:Informacje[3];</DoNotModify>
+  
+	<!-- schemat (wykorzystywany do sprawdzenia zmian wprowadzonych podczas edycji) oraz przestrzeń nazw, którą opisuje   -->
+  <XSDfile>..\..\..\TestData\XSD\FA(3).xsd</XSDfile> <!-- Podaj tylko główny plik. Program sam obsługuje ewentualne odsyłacze do dalszych plików *.xsd -->
+  <XSDns>http://crd.gov.pl/wzor/2025/06/25/13775/</XSDns>
+
+  <!-- <Logo>..\TMH.html</Logo>	--> <!-- logo na wizualizacji zamiast KSeF: ścieżka względem pliku *.exe programu -->
+	
+	<UI>
+		<!-- Poniższe ustawienia są [read-only]-->  
+		<listWidth>105</listWidth>  <!-- szerokość listy faktur (px) [read-only] -->
+	  
+		<noHTML reversible="1">0</noHTML> 		<!--   1, jeżeli panel z podglądem HTML ma byc schowana (i panel z PDF ma zająć całe okno).  -->
+		<noPDF reversible="1">0</noPDF>		<!--   1, jeżeli panel z podglądem PDF ma byc schowana (i panel z HTML ma zająć całe okno) -->
+		<!-- opcjonalne atrybuty reversible="1" włączają widoczność przycisków pozwalających odsłonić/zasłonić ukrytą panel	-->  
+	  
+		<allowDeleteCommand>1</allowDeleteCommand> <!-- 1, jeżeli w menu kontekstowym ma być polecenie Usuń -->
+	  
+		<!-- widoczność (i inne ustawienia) przycisków z paska poleceń. Gdy pdf="0" używaja formatu *.html -->
+			<btnSave pdf="1">1</btnSave>	  <!-- domyślnie: ukryty -->				
+			<btnCopy pdf="1">1</btnCopy>	  <!-- domyślnie: ukryty -->
+			<btnSend pdf="1" to="invoices@something.pl">1</btnSend>   <!-- domyślnie: ukryty -->
+			<!-- <btnPrint>1</btnPrint> --> <!-- domyślnie: widoczny -->
+	  
+		<!-- poniższe pola UI są wykorzystywane przy pierwszym uruchomieniu programu, 
+																lub gdy program jest wywołany z opcją *reset settings -->
+		<width>1638</width> <!-- szerokość okna -->
+		<height>776</height> <!-- wysokość okna -->
+		<left>78</left> <!-- wspł. X lewej krawędzi okna -->
+		<top>78</top> <!-- wspł. Y górnej krawędzi okna -->
+		<zoomPDF>0.667</zoomPDF> <!-- wspłc. powiększenia podglądu pliku PDF -->
+		<zoomHTML>0.65</zoomHTML> <!-- wspłc. powiększenia podglądu pliku HTML -->
+		<splitter>711</splitter> <!-- pozycja rozdzielnika pomiędzy panelami PDF i HTML -->
+	</UI>
+	
+	<!-- Ustawienia eksportu do PDF -->
+	<Export> <!-- Wszystkie wymiary w calach, 0 = nie, 1 = tak. 
+					Gdy ma być ustawienie domyślne - usuń odpowiedni element XML z tej sekcji -->
+		<!-- <SmallerPDF>1</SmallerPDF> : już nieużywane -->
+		<HeaderExtraSpace>2.2</HeaderExtraSpace>	
+		
+		<!-- Pozostałe ustawienia dotyczą wyłącznie "wydruku" do PDF -->
+		<HeaderAndFooter>1</HeaderAndFooter> 
+		<!-- <FooterUri></FooterUri> -->	 
+		<Landscape>0</Landscape> <!-- 0 oznacza "Portrait" -->
+		
+		<!-- marginesy -->
+		<MarginTop>0.59</MarginTop>
+		<MarginBottom>0.59</MarginBottom>
+		<MarginLeft>0.29</MarginLeft>
+		<MarginRight>0.29</MarginRight>
+		
+		<!-- skala (tylko dla WebView2) -->
+		<ScaleFactor>0.9</ScaleFactor> 
+		
+		<!-- <PageWidth></PageWidth>
+				<PageHeight></PageHeight> -->
+		
+		<!-- Ustawienia dla generowania wizualizacji w PDF za pomocą programu zewnętrznego (argument HtmlToPdf, albo wkhtmltopdf.exe) -->
+		<CLI>
+			<!-- różne czasy opóźnień w oczekiwaniu na wynik uruchomionego procesu -->
+			<Timeout>
+				<!-- Liczba sekund bezczynności (0% procesora) po którym program jest uznawany za "zawieszony";
+				     dla programu z argumentu htmlToPdfCmd: maksymalny czas oczekiwania na kompletny plik PDF po zakończeniu tego programu -->
+				<IdleSeconds>5</IdleSeconds>	<!-- {Visualizer:CLI:IdleTimeout} -->
+				<!-- Liczba milisekund, po których następuje kolejne sprawdzenie stanu generowania wynikowego PDF -->
+				<CheckMiliseconds>50</CheckMiliseconds> <!-- {Visualizer:CLI:CheckInterval} -->
+			</Timeout>
+
+			<![CDATA[ <!-- Dodatkowe parametry dla programu WkHtmlToPdf -->
+			<WkHtmlToPdf>
+				<!-- Zoom multipies Export/ScaleFactor. Default: 1.0. The result is rounded to 1/100. -->
+				<Zoom>1.3</Zoom> 
+				<PageSize>Letter</PageSize>
+				<!-- Dodatkowe parametry (bez dwóch myślinków w przedrostkach, każdy w nowej linii). 
+					Włączane, gdy Export/HeaderAndFooter = 1 -->
+				<Header>
+					header-spacing 8
+					header-center "[doctitle]"
+					header-font-size 8
+				</Header>
+				<Footer>
+					footer-spacing 5
+					footer-right "[page]/[topage]"
+					footer-font-size 10
+				</Footer>
+				<OtherArguments>
+					log-level none					
+				</OtherArguments>
+			</WkHtmlToPdf>
+			]]>
+		</CLI>
+	</Export>
+</config>

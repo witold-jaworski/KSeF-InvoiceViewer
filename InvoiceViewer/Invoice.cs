@@ -59,7 +59,7 @@ namespace InvoiceViewer
 			if (!isSchemaLoaded) xsdSchema = LoadInvoiceSchema();
 
 			//Inicjalizacja pól tej instancji:
-			switch (Path.GetExtension(fileName))
+			switch (Path.GetExtension(fileName).ToLowerInvariant())
 			{
 				case ".xml":
 					ToNormal(rename: false);
@@ -76,6 +76,22 @@ namespace InvoiceViewer
 			xmlFilePath = fileName;
 
 			LoadInvoiceData();
+		}
+
+		//Zwraca true, gdy plik ma jedno z obsługiwanych rozszerzeń (*.xml, *.invld, *.err - bez względu na wielkość liter)
+		//Argumenty:
+		//	fileName:	nazwa lub ścieżka do pliku
+		public static bool IsSupportedFile(string fileName)
+		{
+			switch (Path.GetExtension(fileName).ToLowerInvariant())
+			{
+				case ".xml":
+				case ".invld":
+				case ".err":
+					return true;
+				default:
+					return false;
+			}
 		}
 
 		//Zwraca true, gdy załadowano schemat faktur
@@ -217,7 +233,7 @@ namespace InvoiceViewer
 		}
 
 		//Ścieżka do pliku z podglądem tej faktury w HTML
-		private string PathToHTMLPreview()
+		internal string PathToHTMLPreview()
 		{
 			return Program.FilePath("HTMLdir") + this.Text + ".html"; // *wycofane* : (IsEdited ? ".edit.html" : ".html");
 		}
@@ -262,15 +278,15 @@ namespace InvoiceViewer
 					string src;
 					string desc;
 
-					src = xmlError.SelectSingleNode("Source").InnerText;
-					desc = xmlError.SelectSingleNode("Description").InnerText;
+					src = xmlError.SelectSingleNode("Source")?.InnerText ?? "";	//Element <Error> może być niekompletny
+					desc = xmlError.SelectSingleNode("Description")?.InnerText ?? "";
 					desc = desc.Trim(new char[] { '\r', '\n' }); //Procesor zostawia czasami znak nowej linii na końcu
 					if (desc.Contains("'DodatkowaWalidacja'")) //gdy wszystko inne jest dobrze:
 					{
 						var extraCheck = xmlError.SelectSingleNode(XPath_ExtraCheck);
 						if (extraCheck != null) //.. to pokaż komunikat z <DodatkowaWalidacja>
 						{
-							src = "dodatkowa weryfikacja";
+							src = Program.Label("Label.ExtraValidation");
 							desc = extraCheck.InnerText;
 						}
 					}
@@ -380,7 +396,15 @@ namespace InvoiceViewer
 			XmlNode node = xml.SelectSingleNode("//*[@tag='" + tag + "']");
 			if (node == null) return false;
 			if (IsNumeric(node))
-					node.InnerText = Convert.ToString(Convert.ToDouble(value, htmlCInfo),CultureInfo.InvariantCulture);
+			{
+				//Kwoty: decimal (bez błędów zaokrągleń i bez zapisu wykładniczego, np. 1E+16, którego nie akceptuje schemat).
+				//Usuń z tekstu z przeglądarki ewentualne odstępy (także twarde spacje: &nbsp;) i znaczniki nowej linii:
+				string number = value.Replace("&nbsp;", "").Replace(" ", "").Replace(" ", "").Replace("<br>", "").Trim();
+				if (Decimal.TryParse(number, NumberStyles.Number, htmlCInfo, out decimal amount))
+					node.InnerText = amount.ToString(CultureInfo.InvariantCulture);
+				else //Niepoprawna liczba: zapisz ją tak, jak wpisano - weryfikacja ze schematem (Verify()) wskaże to pole jako błędne
+					node.InnerText = number;
+			}
 			else
 					node.InnerText = value.Replace("<br>","\r\n");	
 			return true;

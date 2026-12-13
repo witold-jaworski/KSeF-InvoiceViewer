@@ -93,7 +93,8 @@
 		<CLI>
 			<!-- różne czasy opóźnień w oczekiwaniu na wynik uruchomionego procesu -->
 			<Timeout>
-				<!-- Liczba sekund bezczynności (0% procesora) po którym program jest uznawany za "zawieszony" -->
+				<!-- Liczba sekund bezczynności (0% procesora) po którym program jest uznawany za "zawieszony";
+				     dla programu z argumentu htmlToPdfCmd: maksymalny czas oczekiwania na kompletny plik PDF po zakończeniu tego programu -->
 				<IdleSeconds>5</IdleSeconds>	<!-- {Visualizer:CLI:IdleTimeout} -->
 				<!-- Liczba milisekund, po których następuje kolejne sprawdzenie stanu generowania wynikowego PDF -->
 				<CheckMiliseconds>50</CheckMiliseconds> <!-- {Visualizer:CLI:CheckInterval} -->

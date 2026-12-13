@@ -28,7 +28,8 @@ Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
 "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" KSeF-Viewer.sln -p:Configuration=Debug -v:minimal
 ```
 Wynik: `InvoiceViewer\bin\Debug\InvoiceViewer.exe`. Bez argumentów pokazuje tylko „O programie”.
-Argumenty debugowania – w `InvoiceViewer.csproj.user` (nie w repo). Brak testów automatycznych;
+Argumenty debugowania – w `InvoiceViewer.csproj.user` (nie w repo). Test trybu wsadowego: `tests\Test-BatchToPdf.ps1`
+(`-Configuration Debug|Release`; Debug używa wkhtmltopdf, Release – WebView2; konfiguracja `TestData\Config.Test.xml`);
 szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `TestData\invoices\xmls\*.xml`.
 `Config.xml` zawiera na razie lokalne ścieżki autora – nie zmieniaj ich bez prośby.
 

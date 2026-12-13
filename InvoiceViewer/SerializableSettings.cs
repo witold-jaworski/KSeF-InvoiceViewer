@@ -59,16 +59,16 @@ namespace InvoiceViewer
 		}
 		//Zapisuje dane z głównego formularza do pliku konfiguracyjnego
 		//Argumenty:
-		//	form: głowny formularz (okno) programu
+		//	bounds:		 położenie i rozmiar głównego okna programu (w stanie "normalnym" - nie zminimalizowanym)
 		//	splitterPos: położenie podziału paneli
 		//	zoomPDF:	 współczynnik powiększenia lewej paneli
 		//	zoomHTML:	 współczynnik powiększenia prawej paneli
 		//Metoda nie tylko zapisuje, ale (na wszelki wypadek) wypełnia strukturę zapisanymi danymi
-		public void Save(MainForm form, int splitterPos, double zoomPDF, double zoomHTML)
+		public void Save(Rectangle bounds, int splitterPos, double zoomPDF, double zoomHTML)
 		{
 			isEmpty = false;
-			Location = new System.Drawing.Point(form.Location.X, form.Location.Y);
-			Size = new System.Drawing.Size(form.Size.Width, form.Size.Height);
+			Location = bounds.Location;
+			Size = bounds.Size;
 			ZoomPDF = zoomPDF;
 			ZoomHTML = zoomHTML;
 			SplitterPos = splitterPos;
@@ -163,9 +163,18 @@ namespace InvoiceViewer
 
 			if (File.Exists(path))
 			{
-				doc.Load(path);
+				try
+				{
+					doc.Load(path);
+				}
+				catch (XmlException) //Uszkodzony plik ustawień użytkownika: usuń go i działaj jak przy pierwszym uruchomieniu
+				{
+					File.Delete(path);
+					doc = new XmlDocument();
+				}
 			}
-			else
+
+			if (doc.DocumentElement == null) //Plik nie istniał (albo był uszkodzony)
 			{
 				if(forWriting)
 					doc.AppendChild(doc.CreateElement("config")); //Stwórz nowy, pusty dokument XML
@@ -173,7 +182,10 @@ namespace InvoiceViewer
 					return null;
 			}
 
-			ui = (XmlElement) doc.SelectSingleNode(String.Format("//UI[@for='{0}']", configFile)); //Szukamy elementu UI dla obecnego pliku konfiguracyjnego 
+			//Szukamy elementu UI dla obecnego pliku konfiguracyjnego
+			//(bez XPath, bo ścieżka do pliku konfiguracji może zawierać apostrof)
+			ui = doc.DocumentElement.ChildNodes.OfType<XmlElement>()
+						.FirstOrDefault(e => e.Name == "UI" && e.GetAttribute("for") == configFile);
 			if (ui == null && forWriting)
 			{ 
 				ui = doc.CreateElement("UI");

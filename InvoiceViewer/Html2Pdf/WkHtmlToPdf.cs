@@ -15,8 +15,6 @@ namespace InvoiceViewer.Html2Pdf
 	{
 		protected System.Diagnostics.Process _process = null; //uruchomiony program
 		protected readonly ProcessStartInfo _startInfo = null; //informacja, wykorzystywana do uruchomienia programu
-		protected readonly int _idleLimitSeconds; //Limit bezczynności programu (po tym czasie uznajemy, ze się zawisił)
-		protected readonly int _checkMiliseconds; //interwał sprawdzania resultatów działania (pliku *.pdf)
 
 		//Zwraca null, gdy plik nie istnieje
 		public static string PathToExecutable 
@@ -32,8 +30,7 @@ namespace InvoiceViewer.Html2Pdf
 		//	settings:	obiekt reprezentujący plik konfiguracyjny
 		public WkHtmlToPdf(SerializableSettings settings) 
 		{
-			_idleLimitSeconds = ReadParameter(settings, "Export/CLI/Timeout/IdleSeconds", 5);
-			_checkMiliseconds = ReadParameter(settings, "Export/CLI/Timeout/CheckMiliseconds", 100);
+			ReadTimeouts(settings); //Export/CLI/Timeout: IdleSeconds (domyślnie 5), CheckMiliseconds (domyślnie 100)
 
 			_startInfo = new ProcessStartInfo
 			{
@@ -55,6 +52,7 @@ namespace InvoiceViewer.Html2Pdf
 
 			try
 			{
+				DeleteOldPdf(pdfFilePath); //aby stary plik nie został uznany za wynik tej konwersji
 				if (_process == null) _process = System.Diagnostics.Process.Start(_startInfo); //Albo pierwsze wywołanie, albo po błędzie...
 				ToConsole(args);
 				_process.StandardInput.WriteLine(args);
@@ -64,10 +62,15 @@ namespace InvoiceViewer.Html2Pdf
 					ToConsole("Done");
 					ReportSuccess(pdfFilePath);
 				}
-				else
+				else if (_process.HasExited)
 				{
 					ToConsole($"Failure: process exit code = {_process.ExitCode}");
 					ReportFailure(pdfFilePath, _process.ExitCode);
+				}
+				else //program działa (albo został zatrzymany), ale nie dokończył pliku PDF
+				{
+					ToConsole("Failure: incomplete PDF");
+					ReportIncomplete(pdfFilePath);
 				}
 			}
 			catch (Exception ex)
@@ -97,18 +100,13 @@ namespace InvoiceViewer.Html2Pdf
 			}
 		}
 
-		private int ReadParameter(SerializableSettings settings, string XPath, int defaultValue)
-		{
-			return Convert.ToInt32(settings.ValueOf(".", XPath, defaultValue.ToString()));
-		}
-
-		//Czeka na pojawienie się wskazanego pliku, śledząc jednocześnie obciążenie procesu (by wykryć zawieszenia)
+		//Czeka na pojawienie się kompletnego pliku PDF (por. IsCompletePdf()), śledząc jednocześnie obciążenie procesu (by wykryć zawieszenia)
 		protected bool WaitForFile(string filePath)
 		{
 			TimeSpan lastProcessorTime = _process.TotalProcessorTime;
 			DateTime lastActivityTime = DateTime.Now;
 
-			while (!File.Exists(filePath))
+			while (!IsCompletePdf(filePath)) //Nie wystarczy samo pojawienie się pliku: konwerter może go jeszcze zapisywać
 			{
 				Thread.Sleep(_checkMiliseconds); // Sample every second
 
@@ -140,7 +138,7 @@ namespace InvoiceViewer.Html2Pdf
 				}
 
 				// Safety: If the process crashes/closes externally
-				if (_process.HasExited) return File.Exists(filePath);
+				if (_process.HasExited) return IsCompletePdf(filePath);
 			}
 
 			return true;

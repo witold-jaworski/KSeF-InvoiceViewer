@@ -244,6 +244,19 @@
 			  about
 		</en>		
 	</Exception.Argument.Mode>
+	<!-- Błędy w argumentach wywołania programu. Argumenty: %arg% - argument, którego dotyczy błąd -->
+	<Exception.Argument.NoValue>
+		<pl>Argument wywołania programu '%arg%' nie ma wartości (argumenty występują w parach: nazwa wartość)</pl>
+		<en>The command-line argument '%arg%' has no value (arguments come in pairs: name value)</en>
+	</Exception.Argument.NoValue>
+	<Exception.Argument.Duplicate>
+		<pl>Argument '%arg%' podano więcej niż jeden raz</pl>
+		<en>The argument '%arg%' was given more than once</en>
+	</Exception.Argument.Duplicate>
+	<Exception.Argument.NoColon>
+		<pl>Nieprawidłowy element argumentu toXslt: '%arg%' (oczekiwana postać: nazwa:wartość[;nazwa:wartość])</pl>
+		<en>Invalid item of the toXslt argument: '%arg%' (expected form: name:value[;name:value])</en>
+	</Exception.Argument.NoColon>
 	<Exception.Invoice.UnknownExtension> <!-- argumenty: %fname% - nazwa pliku -->
 		<pl>Nieobsługiwany typ pliku: '%fname%'</pl>
 		<en>Unsupported file type: '%fname%'</en>
@@ -252,6 +265,35 @@
 		<!-- argumenty: %fname% - nazwa pliku -->
 		<pl>Nie udało się załadować pliku: '%fname%'</pl>
 		<en>Cannot load file: '%fname%'</en>
-	</Exception.Xml.CannotLoad>	
+	</Exception.Xml.CannotLoad>
+	<Exception.Config.NoDefaultCountry>
+		<!-- argumenty: %name% - nazwa arkusza transformacji (atrybut name elementu XSLfile) -->
+		<pl>Nieprawidłowy plik konfiguracji: wielojęzyczny arkusz transformacji '%name%' nie ma elementu &lt;Country&gt; o wartości 'default'</pl>
+		<en>Invalid configuration file: the multilingual stylesheet '%name%' has no &lt;Country&gt; element with the 'default' value</en>
+	</Exception.Config.NoDefaultCountry>
+
+	<!-- Komunikat o plikach pominiętych przy tworzeniu listy faktur. Argumenty: %list% - lista plików z opisem błędu -->
+	<Message.SkippedFiles.Caption>
+		<pl>Pominięte pliki</pl>
+		<en>Skipped files</en>
+	</Message.SkippedFiles.Caption>
+	<Message.SkippedFiles.Text>
+		<pl>Nie udało się wczytać poniższych plików (nie będą widoczne na liście):
+%list%</pl>
+		<en>The following files could not be loaded (they will not be shown on the list):
+%list%</en>
+	</Message.SkippedFiles.Text>
+
+	<!-- Komunikat o nieudanym utworzeniu pliku PDF przy eksporcie (przyciski Zapisz/Kopiuj/Wyślij) -->
+	<Message.PdfFailed>
+		<pl>Nie udało się utworzyć pliku PDF z wizualizacją faktury.</pl>
+		<en>Could not create the PDF file with the invoice visualization.</en>
+	</Message.PdfFailed>
+
+	<!-- Źródło błędu wyświetlane, gdy komunikat pochodzi z elementu <DodatkowaWalidacja> -->
+	<Label.ExtraValidation>
+		<pl>dodatkowa weryfikacja</pl>
+		<en>additional validation</en>
+	</Label.ExtraValidation>
 </labels>
 	

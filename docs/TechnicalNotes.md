@@ -82,7 +82,7 @@ podwójny ukośnik (`"C:\Dane\\"`) – inaczej `\"` zostanie potraktowane jako l
 | `lang pl\|en` | Język interfejsu (domyślnie `pl`). |
 | `config "path"` | Alternatywny plik konfiguracji (domyślnie `Config.xml` obok `*.exe`). Ścieżki względne – względem `*.exe`. |
 | `open "filename"` | Tylko jeden dokument (nazwa bez ścieżki i rozszerzenia). Ukrywa listę; w `viewer` także dolny panel. |
-| `toXslt "nazwa:wartość[;nazwa:wartość]"` | Parametry dla arkusza XSLT, np. `toXslt "numer-KSeF:7781464139-20231018-9155AA090E22-97"`. |
+| `toXslt "nazwa:wartość[;nazwa:wartość]"` | Parametry dla arkusza XSLT, np. `toXslt "numer-KSeF:7781464139-20231018-9155AA090E22-97"`. Nazwę od wartości oddziela pierwszy dwukropek (wartość może zawierać dwukropki, ale nie średniki). |
 | `options "opcja[;opcja]"` | Flagi: `line-breaks` (CRLF → `<br/>`), `browserUI` (włącza skróty i menu kontekstowe przeglądarki). |
 | `reset settings` | Ignoruje zapisany stan UI użytkownika (domyślny rozmiar okna z pliku konfiguracji). |
 | `transform "path"` | Tworzy plik HTML dla wskazanego XML (do `<HTMLdir>`) i kończy działanie. Narzędzie do pracy nad XSLT. |
@@ -121,14 +121,14 @@ Przykład z komentarzami: `InvoiceViewer\Config.xml`. Główne elementy (wszystk
 | `<EditableFields>` | Lokalne nazwy edytowalnych pól, rozdzielane `;` (także po ostatnim!). Pola liczbowe z prefiksem `#`. |
 | `<DoNotModify>` | Kontenery wyłączone z edycji: nazwy lokalne lub XPath (zaczynające się od `//`, prefiks `ksf:` = `<XSDns>`). Zakończ `;`. |
 | `<Logo>` | Alternatywne logo (plik HTML jak `images\logo.html`), ścieżka względem `*.exe`. |
-| `<stepfiles>`, `<filesEncode>` | Folder raportów „krok po kroku” i kodowanie plików tekstowych (domyślnie `utf-8`). |
+| `<stepfiles>`, `<stepfilesEncode>` | Folder raportów „krok po kroku” i kodowanie plików tekstowych: listy faktur dla `toPDF @plik` i raportów (domyślnie `utf-8`; akceptowana jest też dawna nazwa `<filesEncode>`). |
 | `<UI>` | `listWidth`, `noHTML`/`noPDF` (atrybut `reversible`), `allowDeleteCommand`, `btnSave`/`btnCopy`/`btnSend` (atrybuty `pdf`, `to`), `btnPrint`, oraz domyślna geometria okna (`width`, `height`, `left`, `top`, `zoomPDF`, `zoomHTML`, `splitter`). |
 | `<Export>` | Ustawienia „wydruku” do PDF (wymiary w calach): `HeaderExtraSpace`, `HeaderAndFooter`, `Landscape`, `Margin*`, `ScaleFactor`, `PageWidth`/`PageHeight`; podsekcja `<CLI>` – `Timeout/IdleSeconds`, `Timeout/CheckMiliseconds`, `<WkHtmlToPdf>` (`Zoom`, `PageSize`, `Header`, `Footer`, `OtherArguments`). |
 
 Uwagi:
 - `HeaderExtraSpace` jest mnożony przez `ScaleFactor`; używa go także eksport do HTML – ustaw 0, gdy nie używasz PDF.
-- `Config.xml` w repozytorium zawiera ścieżki z komputera autora. Do testów wskaż foldery z `TestData\`
-  (np. przez alternatywny plik konfiguracji i argument `config`).
+- `Config.xml` w repozytorium zawiera ścieżki z komputera autora. Do testów użyj `TestData\Config.Test.xml` (ścieżki względne do `TestData\`)
+  przez argument `config`, np. `config ..\..\..\TestData\Config.Test.xml`.
 
 ## Tryb wsadowy (HTML → PDF)
 
@@ -146,6 +146,12 @@ Komunikaty błędów w tej sesji trafiają na standardowe wyjście zamiast do `M
 (bo przy `--log-level info` program „zacina się” co kilka plików). Zawieszenie zewnętrznego konwertera wykrywane jest po
 `IdleSeconds` bez aktywności.
 
+Wynik każdego konwertera jest sprawdzany tak samo (`ExProcessor.IsCompletePdf`): plik PDF musi dać się otworzyć
+na wyłączność (konwerter już go zamknął), zaczynać się od `%PDF-` i mieć znacznik `%%EOF` w ostatnim 1 KB.
+Przed konwersją usuwany jest ewentualny stary plik PDF o tej samej nazwie. `External`: kod wyjścia 0 nie wystarcza –
+program czeka na kompletny PDF co najwyżej `IdleSeconds` (np. gdy wywołany został skrypt `*.cmd`, który zakończył się
+przed właściwym konwerterem), inaczej zapisuje `*.fail`. WebView2: po `PrintToPdfAsync()` czeka co najwyżej 2 s.
+
 ## Pliki i foldery robocze
 
 - `%LocalAppData%\InvoiceViewer\` – dane WebView2 (`EBWebView`, ~13–40 MB). Można usunąć – zostaną odtworzone.
@@ -162,7 +168,7 @@ Program jest „przenośny” („portable”) – wystarczy skopiować do folde
 - `Labels.xml`, `Config.xml` (lub inny plik wskazywany argumentem `config`),
 - opcjonalnie `wkhtmltopdf.exe`.
 
-Z wyniku kompilacji można pominąć `Microsoft.Web.WebView2.Wpf.*`, `Microsoft.Web.WebView2.*.xml`.
+Z wyniku kompilacji można pominąć pliki `Microsoft.Web.WebView2.*.xml` (dokumentacja IntelliSense).
 `Microsoft.Office.Interop.Outlook.dll` jest ładowany z GAC przy pierwszym użyciu przycisku „Wyślij”.
 
 Arkusz `IV.xslt` wymaga plików pomocniczych (ścieżki względne w parametrach arkusza):

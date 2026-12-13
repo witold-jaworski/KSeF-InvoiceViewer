@@ -79,6 +79,9 @@ namespace InvoiceViewer
 				//Ustalenie języka programu
 				if (progArgs.ContainsKey("lang")) lang = progArgs["lang"]; else lang = "pl";
 
+				//Teraz, gdy znamy język komunikatów: zgłoś ewentualne błędy w argumentach (klucz bez wartości, powtórzony klucz)
+				progArgs.Validate();
+
 				//Ustalenie trybu pracy programu (gdy wywołany bez parametru - pokaż okno About i do widzenia)
 				if (progArgs.ContainsKey("mode")) mode = progArgs["mode"]; else mode = "about";
 
@@ -234,12 +237,12 @@ namespace InvoiceViewer
 
 				if(converter != null && converter.Enabled)
 				{
-					converter.ToPdf(CreateInvoicesList(invoiceFileMask));
+					converter.ToPdf(CreateInvoicesList(invoiceFileMask, isBatch: true));
 				}
 				else
 				{
 					/* --------------------- wyświetlenie głownego okna programu --------------------- */
-					Application.Run(new MainForm(CreateInvoicesList(invoiceFileMask), serializedSettings, visualSettings));
+					Application.Run(new MainForm(CreateInvoicesList(invoiceFileMask, isBatch: visualSettings.printToPDF), serializedSettings, visualSettings));
 					//Application.Run(new TestForm());
 				}
 			}
@@ -267,24 +270,55 @@ namespace InvoiceViewer
 			//Pomocniczy konstruktor: Tworzy poręczny słownik klucz : wartość z "płaskiej" listy tekstów (np. argumentów programu)
 			//Argumenty
 			//	values: lista tekstów, z których parzyste są traktowane jako klucze, a nieparzyste - jako wartości
+			//Ewentualne błędy w liście (klucz bez wartości, powtórzony klucz) są tylko zapamiętywane, bo konstruktor jest wywoływany
+			//zanim program wczyta teksty komunikatów (Labels.xml). Zgłasza je dopiero metoda Validate().
 			public Args(string[] values) : base()
 			{
-				for (int i = 0; i < values.Length - 1; i += 2)
+				for (int i = 0; i < values.Length; i += 2)
 				{
-					this.Add(values[i], values[i + 1]);
+					if (i + 1 >= values.Length)	//ostatni klucz nie ma wartości
+						SetProblem("Exception.Argument.NoValue", values[i]);
+					else if (this.ContainsKey(values[i])) //ten klucz już był (obowiązuje pierwsza wartość)
+						SetProblem("Exception.Argument.Duplicate", values[i]);
+					else
+						this.Add(values[i], values[i + 1]);
 				}
 			}
 
-			//Pomocniczy konstruktor: Tworzy poręczny słownik klucz z tekstu, który stara się zinterpretować
+			private string problemLabel = null; //identyfikator komunikatu o pierwszym błędzie wykrytym w konstruktorze (null: brak błędu)
+			private string problemArg = null;   //argument, którego dotyczy ten błąd
+
+			//Pomocnicza: zapamiętuje pierwszy napotkany błąd
+			private void SetProblem(string label, string arg)
+			{
+				if (problemLabel != null) return;
+				problemLabel = label;
+				problemArg = arg;
+			}
+
+			//Zgłasza wyjątek z czytelnym komunikatem, jeżeli konstruktor wykrył błąd w liście argumentów
+			//(wywołuj dopiero po wczytaniu Labels.xml i ustaleniu języka programu)
+			public void Validate()
+			{
+				if (problemLabel != null)
+					throw new ArgumentException(Label(problemLabel, new Args { { "%arg%", problemArg } }));
+			}
+
+			//Pomocniczy konstruktor: Tworzy parę klucz : wartość z tekstu, który stara się zinterpretować
 			//Argumenty
-			//	values: tekst w postaci:	nazwa:wartość[;nazwa:wartość]
+			//	values: tekst w postaci:	nazwa:wartość[;wartość]
 			public Args(string values) : base()
 			{
 				string[] pairs = values.Split(';');
 
 				for (int i = 0; i < pairs.Length; i += 1)
 				{
-					string[] pair = pairs[i].Split(':');
+					if (pairs[i].Trim() == "") continue; //np. średnik na końcu tekstu
+					string[] pair = pairs[i].Split(new char[] { ':' }, 2); //Tylko pierwszy dwukropek oddziela nazwę: wartość może zawierać dwukropki (URL, C:\..., 12:30)
+					if (pair.Length < 2)
+						throw new ArgumentException(Label("Exception.Argument.NoColon", new Args { { "%arg%", pairs[i] } }));
+					if (this.ContainsKey(pair[0]))
+						throw new ArgumentException(Label("Exception.Argument.Duplicate", new Args { { "%arg%", pair[0] } }));
 					this.Add(pair[0], pair[1]);
 				}
 			}
@@ -353,17 +387,18 @@ namespace InvoiceViewer
 					var countries = xml.SelectNodes("Country");
 					foreach(var country in countries.Cast<XmlElement>())
 					{
-						string variant = country.GetAttribute("variant");
-						if (variant == null) continue; //coś nie tak  - zignoruj ten przypadek
+						string variant = country.GetAttribute("variant"); //Zwraca "", gdy brak atrybutu
+						if (variant == String.Empty) continue; //coś nie tak  - zignoruj ten przypadek
 						if (transforms.ContainsKey(variant) == false) //Jezeli takiego wariantu jeszcze nie mieliśmy - dopisz do słownika
 						{
 							transforms.Add(variant,getXslt(String.Format(path,variant)));
 						}
-						xslts.Add(country.InnerText, transforms[variant]); //Dodaj tę transformację do słownika kodów krajów
+						xslts[country.InnerText.Trim()] = transforms[variant]; //Dodaj tę transformację do słownika kodów krajów (powtórzony kod kraju: wygrywa ostatni)
 					}
 
-					Debug.Assert(xslts.ContainsKey("default"),"Nieprawidłowy plik konfiguracji - brak elementu <Country> z wartością 'default'");
-					//W tym miejscu xlsts powinna zawierać co najmniej dwa elementy: ["*"] i ["default"]
+					//W tym miejscu xlsts musi zawierać co najmniej dwa elementy: ["*"] i ["default"]
+					if (!xslts.ContainsKey("default"))
+						throw new InvalidDataException(Label("Exception.Config.NoDefaultCountry", new Args { { "%name%", description } }));
 				}
 			}
 			//Pomocnicza: wczytuje i kompiluje arkusz transformacji ze wskazanego pliku
@@ -536,17 +571,17 @@ namespace InvoiceViewer
 			{
 				xml.Load(path);	
 			}
-			catch 
+			catch (Exception ex) //Dołącz do komunikatu przyczynę (np. numer linii i kolumny błędu składni XML)
 			{
 				if (path == ConfigFileName || path == LabelsFileName)
 				{
 #pragma warning disable CS0618 // Type or member is obsolete
-					throw new ConfigurationException("Cannot load configuration file '" + path + "'");
+					throw new ConfigurationException("Cannot load configuration file '" + path + "'\r\n" + ex.Message, ex);
 #pragma warning restore CS0618 // Type or member is obsolete
 				}
 				else
 				{
-					throw new InvalidDataException(Label("Exception.Xml.CannotLoad", new Args { { "%fname%", path} }));
+					throw new InvalidDataException(Label("Exception.Xml.CannotLoad", new Args { { "%fname%", path} }) + "\r\n" + ex.Message, ex);
 				}
 			}
 			return xml;
@@ -713,7 +748,10 @@ namespace InvoiceViewer
 		//Argumenty:
 		//	fileMask:	opcjonalny: nazwa pliku (bez ścieżki) - domyślnie: * (wszystkie)
 		//				jeżeli zaczyna się od "@" - to jest ścieżka (może względna) do pliku z listą faktur
-		private static Collection<ListViewItem> CreateInvoicesList(string fileMask = "*")
+		//	isBatch:	opcjonalny: true w trybie wsadowym (pliki, których nie udało się wczytać, są wtedy raportowane przez BatchLogger,
+		//				a nie w oknie komunikatu). Domyślnie: false
+		//Pliki, których nie udało się wczytać (np. uszkodzony XML), są pomijane - nie przerywają tworzenia listy.
+		private static Collection<ListViewItem> CreateInvoicesList(string fileMask = "*", bool isBatch = false)
 		{
 			Collection<ListViewItem> result = new Collection<ListViewItem>();
 			Invoice inv;
@@ -721,17 +759,21 @@ namespace InvoiceViewer
 			var wrkDir = FilePath("HTMLdir");
 			//Przygotowanie listy faktur:
 			string[] files; //Lista pełnych ścieżek do przetwarzanych plików
-			
+			var skipped = new List<string>(); //Pliki pominięte z powodu błędu (do komunikatu)
+
 			if (fileMask.StartsWith("@"))
 			{
 				var path = fileMask.Substring(1); //ścieżka do pliku: bez wiodącego znaku "@"
-				var enc = Encoding.GetEncoding(Cnf("filesEncode", defaultValue: "utf-8"));
-				files = File.ReadAllLines(FullPath(path),enc); //To na razie nazwy plików *.xml bez ścieżki (ale z rozszerzeniem ".xml")
-				for (int i = 0; i < files.Length; i++) //Uzupełnij te ścieżki
-							files[i] = Path.Combine(srcDir, files[i]); //Zakładamy, że te pliki istnieją (odpowiedzialność Wywołującego)
+				var enc = Encoding.GetEncoding(FilesEncoding());
+				files = File.ReadAllLines(FullPath(path),enc) //To na razie nazwy plików *.xml bez ścieżki (ale z rozszerzeniem ".xml")
+							.Where(line => line.Trim() != "")
+							.Select(line => Path.Combine(srcDir, line.Trim())) //Uzupełnij te ścieżki (nieistniejące pliki zostaną zgłoszone jako błędne)
+							.ToArray();
 			}
-			else //Odczytaj z folderu źdódłowego, wg maski.
-				files = Directory.GetFiles(srcDir, fileMask, SearchOption.TopDirectoryOnly);
+			else //Odczytaj z folderu źdódłowego, wg maski (pomijając pliki innych typów, np. Thumbs.db).
+				files = Directory.GetFiles(srcDir, fileMask, SearchOption.TopDirectoryOnly)
+							.Where(Invoice.IsSupportedFile)
+							.ToArray();
 
 			//Usuń ewentualne poprzednie wersje tych plików z folder roboczego (bo może się tam jeszcze "obijają")
 			foreach (string path in files)
@@ -740,13 +782,32 @@ namespace InvoiceViewer
 				ClearTempFolder(path: wrkDir, mask: fmask); //wyczyść te pliki z tymczasowego foldera na nasze pliki HTML)
 			}
 			//Wypełnij listę faktur
-			foreach (string path in files) 
+			foreach (string path in files)
 			{
-				inv = new Invoice(path);
-				result.Add(inv);
-				if (files.Length == 1) inv.UrlHTML(); //jeżeli to pojedynczy plik: wymuś utworzenie HTML.
+				try
+				{
+					inv = new Invoice(path);
+					if (files.Length == 1) inv.UrlHTML(); //jeżeli to pojedynczy plik: wymuś utworzenie HTML.
+					result.Add(inv);
+				}
+				catch (Exception ex) //Błąd w jednym pliku nie może zablokować pozostałych
+				{
+					var fileName = Path.GetFileName(path);
+					if (isBatch)
+					{
+						batchLogger?.LogFailure(fileName, ex.Message);
+						Console.WriteLine($"{fileName}: {ex.Message}");
+					}
+					skipped.Add($"{fileName}: {ex.Message}");
+				}
 			}
-			
+
+			if (skipped.Count > 0 && !isBatch) //W trybie interaktywnym: jeden zbiorczy komunikat
+			{
+				MessageBox.Show(Label("Message.SkippedFiles.Text", new Args { { "%list%", String.Join("\r\n", skipped) } }),
+								Label("Message.SkippedFiles.Caption"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+			}
+
 			return result;
 		}
 		//Pomocznicza: usuwa zaciemniające komunikat wyliczenia przestrzeni nazw
@@ -771,11 +832,18 @@ namespace InvoiceViewer
 		//	sid: SessionId: unikalny identyfikator sesji
 		private static void CreateBatchLogger(string sid)
 		{
-			var stepfiles = Cnf("stepfiles");
-			if (stepfiles == null) return; //nie ma folderu - nie będzie loggera
+			var stepfiles = Cnf("stepfiles", defaultValue: "");
+			if (stepfiles == "") return; //nie ma folderu - nie będzie loggera
 			stepfiles = FullPath(stepfiles);
-			var encoding = Cnf("filesEncode", defaultValue: "utf-8");
-			batchLogger = new StepfileLogger(stepfiles,sid,encoding);
+			batchLogger = new StepfileLogger(stepfiles,sid,FilesEncoding());
+		}
+
+		//Zwraca nazwę kodowania plików tekstowych: listy faktur (toPDF @plik) i raportów "krok po kroku" (np. "windows-1250").
+		//Element konfiguracji to <stepfilesEncode> (tej nazwy używa program Connector).
+		//Dla zgodności z wcześniejszymi plikami konfiguracji akceptowana jest także stara nazwa <filesEncode>. Domyślnie: "utf-8"
+		private static string FilesEncoding()
+		{
+			return Cnf("stepfilesEncode", defaultValue: Cnf("filesEncode", defaultValue: "utf-8"));
 		}
 	}
 }

@@ -22,7 +22,7 @@ Program pracuje w dwóch trybach:
 
 - Windows 10/11 (lub Windows Server z zainstalowanym WebView2 Runtime),
 - Visual Studio 2022 z komponentem „.NET desktop development” (.NET Framework 4.8 Developer Pack),
-- NuGet: `Microsoft.Web.WebView2` 1.0.2045.28 (odtwarzany automatycznie, por. `packages.config`),
+- NuGet: `Microsoft.Web.WebView2` 1.0.4370.26 (odtwarzany automatycznie, por. `packages.config`),
 - opcjonalnie: Microsoft Outlook (przycisk „Wyślij” – interop ładowany dynamicznie z GAC),
 - opcjonalnie: `wkhtmltopdf.exe` (konwersja HTML→PDF w trybie wsadowym bez zalogowanego użytkownika, licencja LGPL-3.0).
 
@@ -54,6 +54,7 @@ Program pracuje w dwóch trybach:
 | `InvoiceViewer\Labels.xml` | teksty interfejsu (pl, en) |
 | `InvoiceViewer\Spis zmian.txt` | dziennik zmian programu (prowadzony ręcznie) |
 | `TestData\` | dane testowe: przykładowe faktury FA(3) z oficjalnego API (XML + PDF), schematy XSD, arkusze XSLT |
+| `tests\Test-BatchToPdf.ps1` | test trybu wsadowego (XML → PDF) na danych z `TestData\` |
 | `docs\TechnicalNotes.md` | szczegółowy opis techniczny |
 
 ## Dane testowe
@@ -61,8 +62,24 @@ Program pracuje w dwóch trybach:
 `TestData\invoices\xmls` i `TestData\invoices\pdfs` zawierają 25 przykładowych faktur FA(3)
 (oficjalne przykłady Ministerstwa Finansów). `TestData\XSD` to schematy FA(2)/FA(3),
 a `TestData\XSLT` – arkusze wizualizacji: `Custom\IV*.xslt` (z obsługą edycji, wzorowany na
-Aplikacji Podatnika) oraz `MF\` (oficjalny arkusz MF). Foldery `logs\` i `results\` są puste –
+Aplikacji Podatnika) oraz `MF\` (oficjalny arkusz MF). `TestData\Config.Test.xml` to konfiguracja
+programu wskazująca na te dane (ścieżki względne do `InvoiceViewer\bin\Debug` lub `\Release`). Foldery `logs\` i `results\` są puste –
 przeznaczone na wyniki uruchomień (ich zawartość jest ignorowana przez git).
+
+## Test trybu wsadowego
+
+Po kompilacji uruchom (z katalogu głównego rozwiązania):
+
+```powershell
+.\tests\Test-BatchToPdf.ps1                         # kompilacja Debug
+.\tests\Test-BatchToPdf.ps1 -Configuration Release -KeepOutput
+```
+
+Skrypt kopiuje faktury z `TestData\invoices\xmls` do folderu tymczasowego, dokłada przypadki
+szczególne (plik uszkodzony, rozszerzenie `*.XML`, `Thumbs.db`), uruchamia program z argumentem
+`toPDF` i sprawdza, czy powstały wszystkie pliki PDF oraz raporty „krok po kroku” (`*.done`/`*.fail`).
+Konwerter wybiera program: `-HtmlToPdfCmd` (zewnętrzny), `wkhtmltopdf.exe` obok programu
+(jest w `bin\Debug`), w pozostałych przypadkach WebView2.
 
 ## Najważniejsze argumenty wywołania
 

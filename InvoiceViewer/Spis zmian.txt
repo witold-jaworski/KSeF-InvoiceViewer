@@ -227,3 +227,45 @@ wersja programu: 1.3.9
 Poprawienie funkcji program.ExportToHtml(), tak aby ProceedExport() także uwzględniało opcję "line-break" z argumentów wywołania programu.
 
 Zmieniony moduł: Program.cs
+
+2026-12-13
+wersja programu: 1.3.10
+Poprawki po przeglądzie kodu (przygotowanie projektu do publikacji). Zmiany w działaniu programu:
+
+Tryb wsadowy (toPDF):
+- pliki z folderu źródłowego są filtrowane: przetwarzane są tylko *.xml, *.invld, *.err (bez względu na wielkość liter, np. *.XML), inne (np. Thumbs.db) są pomijane
+- uszkodzony plik nie przerywa już przetwarzania: dostaje raport *.fail (z przyczyną, np. numerem linii i kolumny błędu składni XML), a program przechodzi do następnego.
+  Tak samo plik z listy @plik, którego nie ma na dysku. Puste linie w liście @plik są pomijane. W trybie interaktywnym pominięte pliki pokazuje jeden zbiorczy komunikat.
+- błąd tworzenia HTML (np. w transformacji XSLT) jest zgłaszany w *.fail dla tej faktury, zamiast przerywać cały przebieg
+- WebView2: wynik PrintToPdfAsync() jest sprawdzany (dotąd zawsze był raportowany sukces); wyjątek, nieudana nawigacja lub brak pliku PDF daje *.fail i przejście do następnej faktury.
+  Przy pustej liście faktur program kończy się od razu (dotąd ukryte okno czekało w nieskończoność). Usunięta przyczyna ponownego tworzenia pliku HTML pierwszej faktury.
+- wspólna kontrola wyniku wszystkich konwerterów (ExProcessor.IsCompletePdf): plik PDF musi być zamknięty przez konwerter, zaczynać się od "%PDF-" i mieć znacznik "%%EOF".
+  Przed konwersją usuwany jest ewentualny stary plik PDF o tej samej nazwie. Konwerter zewnętrzny (htmlToPdfCmd): kod wyjścia 0 już nie wystarcza - program czeka na kompletny
+  PDF co najwyżej Export/CLI/Timeout/IdleSeconds. wkhtmltopdf: program czeka na kompletny plik, a nie tylko na jego pojawienie się.
+- kodowanie listy @plik i raportów "krok po kroku": element konfiguracji <stepfilesEncode> (dla zgodności akceptowana jest też nazwa <filesEncode>, opisana dotąd w instrukcji)
+- brak elementu <stepfiles> w konfiguracji oznacza po prostu brak raportów (dotąd błąd)
+
+Argumenty wywołania:
+- czytelny komunikat (pl/en) dla argumentu bez wartości i dla argumentu podanego dwa razy. UWAGA: dotąd ostatni argument bez wartości był po cichu ignorowany - teraz program się nie uruchomi.
+- toXslt: nazwę od wartości oddziela pierwszy dwukropek (wartość może zawierać dwukropki: URL, C:\..., godzina). Czytelny komunikat dla elementu bez dwukropka i powtórzonej nazwy.
+
+Okno programu i ustawienia użytkownika:
+- położenie okna jest teraz rzeczywiście odtwarzane (StartPosition = Manual), ale tylko gdy okno będzie widoczne na którymś z monitorów (np. po odłączeniu drugiego monitora)
+- po zamknięciu okna zminimalizowanego lub zmaksymalizowanego zapisywany jest jego normalny rozmiar i położenie (dotąd np. -32000). W trybie wsadowym geometria nie jest zapisywana.
+- uszkodzony UserSettings.xml jest usuwany, a program startuje jak przy pierwszym uruchomieniu
+- komunikat, gdy przy eksporcie (Zapisz/Kopiuj/Wyślij jako PDF) nie udało się utworzyć pliku PDF
+
+Edycja:
+- pola liczbowe (#): wartość jest zapisywana jako decimal (bez błędów zaokrągleń i zapisu wykładniczego), bez odstępów (także &nbsp;). Niepoprawna liczba jest zapisywana tak,
+  jak ją wpisano - weryfikacja ze schematem wskaże to pole jako błędne.
+- komunikaty z przeglądarki w nieoczekiwanym formacie są ignorowane
+- niekompletny element <Error> w pliku *.err/*.invld nie powoduje błędu programu; tekst "dodatkowa weryfikacja" przeniesiony do Labels.xml
+
+Konfiguracja i inne:
+- brak <Country>default</Country> w złożonym elemencie <XSLfile> daje czytelny komunikat przy starcie (dotąd tylko Debug.Assert); powtórzony kod kraju nie powoduje błędu
+- komunikat o błędzie wczytania pliku XML zawiera przyczynę (numer linii i kolumny)
+- WebView2 SDK zaktualizowany z 1.0.2045.28 do 1.0.4370.26; usunięta zbędna referencja Microsoft.Web.WebView2.Wpf i pozostałości ustawień ClickOnce w projekcie
+- nowe: TestData\Config.Test.xml (konfiguracja na danych testowych) i tests\Test-BatchToPdf.ps1 (test trybu wsadowego)
+
+Zmienione moduły: Program.cs, MainForm.cs, Invoice.cs, SerializableSettings.cs, Html2Pdf\Converter.cs, Html2Pdf\ExProcessor.cs, Html2Pdf\External.cs, Html2Pdf\WkHtmlToPdf.cs,
+Labels.xml, Config.xml, InvoiceViewer.csproj, packages.config

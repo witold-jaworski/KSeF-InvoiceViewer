@@ -106,8 +106,13 @@ namespace InvoiceViewer
 
 			if (!settings.IsEmpty) //Nadaj zawartości okna odczytane ustawienia
 			{
-				this.Size = settings.Size;
-				this.Location = settings.Location;
+				var bounds = new Rectangle(settings.Location, settings.Size);
+				if (IsVisibleOnScreen(bounds)) //Odtwarzaj geometrię okna tylko wtedy, gdy będzie widoczne (np. po odłączeniu monitora może nie być)
+				{
+					this.StartPosition = FormStartPosition.Manual; //Bez tego Windows ignoruje Location i ustawia okno w domyślnym miejscu
+					this.Size = settings.Size;
+					this.Location = settings.Location;
+				}
 
 				splitContainer1.SplitterDistance = settings.SplitterPos;
 				webViewHTML.ZoomFactor = settings.ZoomHTML;
@@ -144,8 +149,26 @@ namespace InvoiceViewer
 			if (batchToPDF)
 			{
 				this.WindowState = FormWindowState.Minimized;
-				this.ShowInTaskbar = false;	
+				this.ShowInTaskbar = false;
 			}
+		}
+
+		//Pomocnicza: sprawdza, czy okno o podanej geometrii będzie widoczne na którymś z monitorów
+		//Argumenty:
+		//	bounds:	położenie i rozmiar okna (np. odczytane z ustawień użytkownika)
+		//Zwraca true, gdy okno ma sensowny rozmiar, a jego pasek tytułu (górne 30 px) jest choć częściowo na ekranie
+		private static bool IsVisibleOnScreen(Rectangle bounds)
+		{
+			const int MinWidth = 200, MinHeight = 150, TitleBarHeight = 30, MinVisible = 50;
+			if (bounds.Width < MinWidth || bounds.Height < MinHeight) return false; //np. rozmiar zapisany dla okna zminimalizowanego
+
+			var titleBar = new Rectangle(bounds.X, bounds.Y, bounds.Width, TitleBarHeight);
+			foreach (var screen in Screen.AllScreens)
+			{
+				var visible = Rectangle.Intersect(screen.WorkingArea, titleBar);
+				if (visible.Width >= MinVisible && visible.Height > 0) return true;
+			}
+			return false;
 		}
 
 
@@ -303,19 +326,38 @@ namespace InvoiceViewer
 			buttonPrev.Enabled = (index > 0);
 			buttonNext.Enabled = (index >= 0 && index < listInvoices.Items.Count-1);
 
+			//W trybie wsadowym pomiń chwilowy stan "nic nie zaznaczono" przy przejściu do kolejnej pozycji
+			//(CurrentInvoice() zwróciłaby wtedy pierwszą fakturę i niepotrzebnie odtworzyła jej plik HTML)
+			if (batchToPDF && index < 0) return;
+
 			var inv = CurrentInvoice();
 			if (inv != null)
 			{
 				buttonEdit.Enabled = (inv.ImageIndex < 2); //Nie edytujemy pozycji oznaczonych jako "błędne"
 
-				ShowInPanes(inv);
+				try
+				{
+					ShowInPanes(inv); //Może zgłosić wyjątek, np. przy błędzie transformacji XSLT
+				}
+				catch (System.Exception ex)
+				{
+					if (batchToPDF)
+						BatchFailure(inv, ex.Message); //Zgłoś błąd i przejdź do następnej faktury
+					else
+						MessageBox.Show(ex.Message, Program.Label("Exception.RuntimeError.Caption"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+				}
 			}
 		}
 
 		//Zapisujemy ustawienia programu do pliku konfiguracyjnego:
 		private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
 		{
-			settings.Save(this, splitContainer1.SplitterDistance, webViewPDF.ZoomFactor, webViewHTML.ZoomFactor);
+			if (batchToPDF) return; //W trybie wsadowym okno jest ukryte (zminimalizowane) - jego geometria nie jest ustawieniem użytkownika
+
+			//Gdy okno jest zminimalizowane lub zmaksymalizowane, zapisz jego "normalną" geometrię
+			//(zminimalizowane okno ma położenie -32000, -32000)
+			Rectangle bounds = (this.WindowState == FormWindowState.Normal) ? this.Bounds : this.RestoreBounds;
+			settings.Save(bounds, splitContainer1.SplitterDistance, webViewPDF.ZoomFactor, webViewHTML.ZoomFactor);
 		}
 
 		//Obsługa komunikatów otrzymanych od strony załadowanej do przeglądarki
@@ -332,7 +374,9 @@ namespace InvoiceViewer
 			if(str == null) return;
 			//str ma postać: id:<identyfikator>:<wartość>. Wydzielmy z niego interesujące nas pola:
 			string[] fields = str.Split(new char[]{ ':'},3);
-			
+			//Ignoruj komunikaty w innym formacie (identyfikator pola to zawsze liczba - por. Invoice.AddTagId())
+			if (fields.Length < 3 || fields[0] != "id" || !int.TryParse(fields[1], out _)) return;
+
 			Invoice inv = CurrentInvoice();
 			if (inv == null) return;
 
@@ -368,43 +412,48 @@ namespace InvoiceViewer
 
 			settings.PdfApplyPrintSettings(prn);
 
-			await webViewHTML.CoreWebView2.PrintToPdfAsync(path, prn);
-
-			//OK, mamy PDF-a. Co dalej?
-			if (this.batchToPDF)
+			bool isSuccessful = false;
+			string error = null;
+			try
 			{
-				//Ewentualnie wyślij o tym wiadomość do programu wywołującego
-				Program.BatchLogger?.LogSuccess(Path.GetFileName(path), $"Plik PDF został utworzony ('{path}')"); //Piszę tylko po polsku, bo to wyłącznie dla logów...
-
-				//Posprzątaj po sobie:
-				path = Path.ChangeExtension(path, "html"); //teraz to ścieżka do pliku źródłowego
-				File.Delete(path);
-
-				if (
-					listInvoices.SelectedIndices.Count > 0
-					&&
-					(listInvoices.SelectedIndices[0] + 1) < listInvoices.Items.Count
-				   )
-				{    //Jak jeszcze mamy coś na liście - przejdź do kolejnej faktury
-					SelectItem(listInvoices.SelectedIndices[0] + 1);
-				}
-				else //Jak już dotarliśmy do końca - zamknij okno.
+				isSuccessful = await webViewHTML.CoreWebView2.PrintToPdfAsync(path, prn); //false: nie udało się utworzyć pliku
+				//Dodatkowa kontrola, wspólna dla wszystkich konwerterów: czy plik PDF jest kompletny (zwykle - od razu)
+				if (isSuccessful && !Html2Pdf.ExProcessor.WaitForCompletePdf(path, timeoutMiliseconds: 2000, checkMiliseconds: 50))
 				{
-					//Przy przejściu do drugiej pozycji program odtwarza zawsze pierwszy element
-					//(nie wnikam już dlaczego, bo jeszcze coś bym innego popsuł przestawiając obecny kod)
-					//zamiast tego tutaj go ponownie usuwam (o ile istnieje):
-					var first = (Invoice)listInvoices.Items[0];
-					if (first != null)
-					{
-						path = first.UrlHTML().LocalPath;
-						if (File.Exists(path)) File.Delete(path);
-					}
-
-					//A potem zamykamy to okno (i cały program)
-					this.Close();
+					isSuccessful = false;
+					error = "Plik PDF nie powstał lub jest niekompletny.";
 				}
 			}
-			else 
+			catch (System.Exception ex) //Wyjątek w metodzie "async void" zamknąłby cały program
+			{
+				error = ex.Message;
+			}
+
+			//OK, mamy PDF-a (albo błąd). Co dalej?
+			if (this.batchToPDF)
+			{
+				//Ewentualnie wyślij o tym wiadomość do programu wywołującego (piszę tylko po polsku, bo to wyłącznie dla logów...)
+				if (isSuccessful)
+					Program.BatchLogger?.LogSuccess(Path.GetFileName(path), $"Plik PDF został utworzony ('{path}')");
+				else
+					Program.BatchLogger?.LogFailure(Path.GetFileName(path), $"Nie udało się utworzyć pliku PDF ('{path}')" + (error != null ? $":\n{error}" : ""));
+
+				//Posprzątaj po sobie:
+				DeleteFileQuietly(Path.ChangeExtension(path, "html")); //plik źródłowy
+
+				BatchNextOrClose();
+			}
+			else
+			if (!isSuccessful && pendingCmd != null) //Eksport (przyciski Zapisz/Kopiuj/Wyślij) się nie udał
+			{
+				pendingCmd = null;
+				processedPdf = null;
+				MessageBox.Show(Program.Label("Message.PdfFailed") + (error != null ? "\r\n" + error : ""),
+								Program.Label("Exception.RuntimeError.Caption"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+				var inv = CurrentInvoice(); //Przywróć podgląd oryginalnej faktury
+				if (inv != null) webViewHTML.CoreWebView2.Navigate(inv.UrlHTML().AbsoluteUri);
+			}
+			else
 			if (pendingCmd != null && processedPdf != null)
 			{ //Przywróć podgląd oryginalnej faktury
 				var inv = CurrentInvoice();
@@ -414,17 +463,65 @@ namespace InvoiceViewer
 			}
 		}
 
+		//Tryb wsadowy (toPDF przez WebView2): przechodzi do następnej faktury na liście, a po ostatniej zamyka okno (i program).
+		//Wywołanie jest odkładane (BeginInvoke), aby nie zmieniać zaznaczenia listy wewnątrz obsługi innego zdarzenia.
+		private void BatchNextOrClose()
+		{
+			BeginInvoke((System.Action)(() =>
+			{
+				int index = listInvoices.SelectedIndices.Count > 0 ? listInvoices.SelectedIndices[0] : -1;
+				if (index >= 0 && index + 1 < listInvoices.Items.Count)
+				{    //Jak jeszcze mamy coś na liście - przejdź do kolejnej faktury
+					SelectItem(index + 1);
+				}
+				else //Jak już dotarliśmy do końca (albo lista jest pusta) - zamknij okno.
+				{
+					//Na wszelki wypadek usuń ewentualny plik HTML pierwszej faktury
+					//(dawniej program odtwarzał go przy przejściu do drugiej pozycji - por. listInvoices_SelectedIndexChanged())
+					if (listInvoices.Items.Count > 0) DeleteFileQuietly(((Invoice)listInvoices.Items[0]).PathToHTMLPreview());
+
+					//A potem zamykamy to okno (i cały program)
+					this.Close();
+				}
+			}));
+		}
+
+		//Tryb wsadowy: zgłasza błąd przetwarzania bieżącej faktury i przechodzi do następnej
+		//Argumenty:
+		//	inv:		faktura, której dotyczy błąd (może być null)
+		//	message:	opis błędu (do pliku *.fail)
+		private void BatchFailure(Invoice inv, string message)
+		{
+			if (inv != null)
+			{
+				Program.BatchLogger?.LogFailure(inv.Text + ".pdf", $"Nie udało się utworzyć pliku PDF:\n{message}");
+				DeleteFileQuietly(inv.PathToHTMLPreview());
+			}
+			BatchNextOrClose();
+		}
+
+		//Pomocnicza: usuwa plik, ignorując błędy (np. gdy jest jeszcze zajęty)
+		private static void DeleteFileQuietly(string path)
+		{
+			try { if (File.Exists(path)) File.Delete(path); }
+			catch (System.Exception) { }
+		}
+
 		private void webViewHTML_NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
 		{
-			if (!e.IsSuccess) return;
+			if (!e.IsSuccess)
+			{
+				if (this.batchToPDF) BatchFailure(CurrentInvoice(), $"Błąd wczytywania HTML do przeglądarki (WebErrorStatus: {e.WebErrorStatus})");
+				return;
+			}
 			string fileToPrint = null;
-			
+
 			if (this.batchToPDF)
 			{
 				var inv = CurrentInvoice();
 				if (inv == null) return;
-				fileToPrint = inv.UrlHTML().LocalPath;
-			} 
+				fileToPrint = inv.PathToHTMLPreview(); //Plik już istnieje (został przed chwilą wyświetlony)
+			}
 			else	if (pendingCmd != null && this.processedPdf != null)
 			{
 				if (processedPdf.EndsWith("html")) //Teraz mamy "wydrukować" do PDF
@@ -813,6 +910,9 @@ namespace InvoiceViewer
 		{
 			// Call this in your Form_Load
 			SetWindowTheme(this.listInvoices.Handle, "Explorer", null);
+
+			//Tryb wsadowy bez żadnej faktury do przetworzenia: od razu zakończ (inaczej ukryte okno czekałoby w nieskończoność)
+			if (batchToPDF && listInvoices.Items.Count == 0) BatchNextOrClose();
 		}
 	}
 }
