@@ -54,6 +54,7 @@ Program pracuje w dwóch trybach:
 | `InvoiceViewer\Spis zmian.txt` | dziennik zmian programu (prowadzony ręcznie) |
 | `TestData\` | dane testowe: przykładowe faktury FA(3) z oficjalnego API (XML + PDF), schematy XSD, arkusze XSLT |
 | `docs\TechnicalNotes.md` | szczegółowy opis techniczny |
+| `tools\Update-SolutionFolders.ps1` | odświeża foldery rozwiązania `docs` i `TestData` w `KSeF-Viewer.sln` (Solution Explorer) |
 
 ## Dane testowe
 

@@ -5,6 +5,116 @@ VisualStudioVersion = 17.7.34031.279
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InvoiceViewer", "InvoiceViewer\InvoiceViewer.csproj", "{9E0BCB45-DF10-4533-BBBE-9C3E3719452E}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{F0729305-1558-FBE1-E67F-101A8C230F92}"
+	ProjectSection(SolutionItems) = preProject
+		docs\TechnicalNotes.md = docs\TechnicalNotes.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TestData", "TestData", "{7A59E8D6-3636-F997-10B0-C761B82FA7CF}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "invoices", "invoices", "{BEFCA328-DFC0-2078-BC43-D3A02BDAEFB3}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "logs", "logs", "{1C6AFF0B-C9E8-E668-0C82-54410FB07B58}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "pdfs", "pdfs", "{D4E20E93-4E9F-DA6D-07A6-74F606751E60}"
+	ProjectSection(SolutionItems) = preProject
+		TestData\invoices\pdfs\FA_3_Przykład_1.pdf = TestData\invoices\pdfs\FA_3_Przykład_1.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_10.pdf = TestData\invoices\pdfs\FA_3_Przykład_10.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_11.pdf = TestData\invoices\pdfs\FA_3_Przykład_11.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_12.pdf = TestData\invoices\pdfs\FA_3_Przykład_12.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_13.pdf = TestData\invoices\pdfs\FA_3_Przykład_13.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_14.pdf = TestData\invoices\pdfs\FA_3_Przykład_14.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_15.pdf = TestData\invoices\pdfs\FA_3_Przykład_15.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_16.pdf = TestData\invoices\pdfs\FA_3_Przykład_16.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_17.pdf = TestData\invoices\pdfs\FA_3_Przykład_17.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_18.pdf = TestData\invoices\pdfs\FA_3_Przykład_18.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_19.pdf = TestData\invoices\pdfs\FA_3_Przykład_19.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_2.pdf = TestData\invoices\pdfs\FA_3_Przykład_2.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_20.pdf = TestData\invoices\pdfs\FA_3_Przykład_20.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_21.pdf = TestData\invoices\pdfs\FA_3_Przykład_21.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_22.pdf = TestData\invoices\pdfs\FA_3_Przykład_22.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_23.pdf = TestData\invoices\pdfs\FA_3_Przykład_23.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_24.pdf = TestData\invoices\pdfs\FA_3_Przykład_24.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_25.pdf = TestData\invoices\pdfs\FA_3_Przykład_25.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_3.pdf = TestData\invoices\pdfs\FA_3_Przykład_3.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_4.pdf = TestData\invoices\pdfs\FA_3_Przykład_4.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_5.pdf = TestData\invoices\pdfs\FA_3_Przykład_5.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_6.pdf = TestData\invoices\pdfs\FA_3_Przykład_6.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_7.pdf = TestData\invoices\pdfs\FA_3_Przykład_7.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_8.pdf = TestData\invoices\pdfs\FA_3_Przykład_8.pdf
+		TestData\invoices\pdfs\FA_3_Przykład_9.pdf = TestData\invoices\pdfs\FA_3_Przykład_9.pdf
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "results", "results", "{3B6C2B7C-0BF4-219E-CB37-15390E8AD572}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "xmls", "xmls", "{EBF4D894-44E6-A658-3A69-64208056DFAF}"
+	ProjectSection(SolutionItems) = preProject
+		TestData\invoices\xmls\FA_3_Przykład_1.xml = TestData\invoices\xmls\FA_3_Przykład_1.xml
+		TestData\invoices\xmls\FA_3_Przykład_10.xml = TestData\invoices\xmls\FA_3_Przykład_10.xml
+		TestData\invoices\xmls\FA_3_Przykład_11.xml = TestData\invoices\xmls\FA_3_Przykład_11.xml
+		TestData\invoices\xmls\FA_3_Przykład_12.xml = TestData\invoices\xmls\FA_3_Przykład_12.xml
+		TestData\invoices\xmls\FA_3_Przykład_13.xml = TestData\invoices\xmls\FA_3_Przykład_13.xml
+		TestData\invoices\xmls\Fa_3_Przykład_14.xml = TestData\invoices\xmls\Fa_3_Przykład_14.xml
+		TestData\invoices\xmls\FA_3_Przykład_15.xml = TestData\invoices\xmls\FA_3_Przykład_15.xml
+		TestData\invoices\xmls\FA_3_Przykład_16.xml = TestData\invoices\xmls\FA_3_Przykład_16.xml
+		TestData\invoices\xmls\Fa_3_Przykład_17.xml = TestData\invoices\xmls\Fa_3_Przykład_17.xml
+		TestData\invoices\xmls\Fa_3_Przykład_18.xml = TestData\invoices\xmls\Fa_3_Przykład_18.xml
+		TestData\invoices\xmls\Fa_3_Przykład_19.xml = TestData\invoices\xmls\Fa_3_Przykład_19.xml
+		TestData\invoices\xmls\FA_3_Przykład_2.xml = TestData\invoices\xmls\FA_3_Przykład_2.xml
+		TestData\invoices\xmls\Fa_3_Przykład_20.xml = TestData\invoices\xmls\Fa_3_Przykład_20.xml
+		TestData\invoices\xmls\FA_3_Przykład_21.xml = TestData\invoices\xmls\FA_3_Przykład_21.xml
+		TestData\invoices\xmls\FA_3_Przykład_22.xml = TestData\invoices\xmls\FA_3_Przykład_22.xml
+		TestData\invoices\xmls\FA_3_Przykład_23.xml = TestData\invoices\xmls\FA_3_Przykład_23.xml
+		TestData\invoices\xmls\FA_3_Przykład_24.xml = TestData\invoices\xmls\FA_3_Przykład_24.xml
+		TestData\invoices\xmls\FA_3_Przykład_25.xml = TestData\invoices\xmls\FA_3_Przykład_25.xml
+		TestData\invoices\xmls\FA_3_Przykład_3.xml = TestData\invoices\xmls\FA_3_Przykład_3.xml
+		TestData\invoices\xmls\FA_3_Przykład_4.xml = TestData\invoices\xmls\FA_3_Przykład_4.xml
+		TestData\invoices\xmls\FA_3_Przykład_5.xml = TestData\invoices\xmls\FA_3_Przykład_5.xml
+		TestData\invoices\xmls\FA_3_Przykład_6.xml = TestData\invoices\xmls\FA_3_Przykład_6.xml
+		TestData\invoices\xmls\FA_3_Przykład_7.xml = TestData\invoices\xmls\FA_3_Przykład_7.xml
+		TestData\invoices\xmls\FA_3_Przykład_8.xml = TestData\invoices\xmls\FA_3_Przykład_8.xml
+		TestData\invoices\xmls\FA_3_Przykład_9.xml = TestData\invoices\xmls\FA_3_Przykład_9.xml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "XSD", "XSD", "{540A4579-742C-F3C1-9B6E-E58D6CB14854}"
+	ProjectSection(SolutionItems) = preProject
+		TestData\XSD\ElementarneTypyDanych_v10-0E.xsd = TestData\XSD\ElementarneTypyDanych_v10-0E.xsd
+		TestData\XSD\FA(2).xsd = TestData\XSD\FA(2).xsd
+		TestData\XSD\FA(3).xsd = TestData\XSD\FA(3).xsd
+		TestData\XSD\KodyKrajow_v10-0E.xsd = TestData\XSD\KodyKrajow_v10-0E.xsd
+		TestData\XSD\StrukturyDanych_v10-0E.xsd = TestData\XSD\StrukturyDanych_v10-0E.xsd
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "XSLT", "XSLT", "{D815AEDF-A1B0-8F8E-8BB6-51DF14C62B07}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Custom", "Custom", "{44A367F1-BFCC-7763-85CE-2E791986FA0D}"
+	ProjectSection(SolutionItems) = preProject
+		TestData\XSLT\Custom\IV.xslt = TestData\XSLT\Custom\IV.xslt
+		TestData\XSLT\Custom\IV-en.xslt = TestData\XSLT\Custom\IV-en.xslt
+		TestData\XSLT\Custom\IV-pl.xslt = TestData\XSLT\Custom\IV-pl.xslt
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "images", "images", "{5C3A689E-29C1-6462-0BCE-B1AE34C3A174}"
+	ProjectSection(SolutionItems) = preProject
+		TestData\XSLT\Custom\images\KSeF.png = TestData\XSLT\Custom\images\KSeF.png
+		TestData\XSLT\Custom\images\logo.html = TestData\XSLT\Custom\images\logo.html
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "slownik", "slownik", "{72FDA87A-0A1F-8C5A-5D67-35E8B7844D04}"
+	ProjectSection(SolutionItems) = preProject
+		TestData\XSLT\Custom\slownik\KodyKrajow.xsd = TestData\XSLT\Custom\slownik\KodyKrajow.xsd
+		TestData\XSLT\Custom\slownik\Uwagi.txt = TestData\XSLT\Custom\slownik\Uwagi.txt
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "MF", "MF", "{E7E63219-3D6A-853F-8160-F9FF74A2A315}"
+	ProjectSection(SolutionItems) = preProject
+		TestData\XSLT\MF\FA_2.xslt = TestData\XSLT\MF\FA_2.xslt
+		TestData\XSLT\MF\FA_3.xslt = TestData\XSLT\MF\FA_3.xslt
+		TestData\XSLT\MF\KodyKrajow_v10-0E.xsd = TestData\XSLT\MF\KodyKrajow_v10-0E.xsd
+		TestData\XSLT\MF\upo.xsl = TestData\XSLT\MF\upo.xsl
+		TestData\XSLT\MF\WspolneSzablonyWizualizacji_v12-0E.xslt = TestData\XSLT\MF\WspolneSzablonyWizualizacji_v12-0E.xslt
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,6 +128,19 @@ Global
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{BEFCA328-DFC0-2078-BC43-D3A02BDAEFB3} = {7A59E8D6-3636-F997-10B0-C761B82FA7CF}
+		{1C6AFF0B-C9E8-E668-0C82-54410FB07B58} = {BEFCA328-DFC0-2078-BC43-D3A02BDAEFB3}
+		{D4E20E93-4E9F-DA6D-07A6-74F606751E60} = {BEFCA328-DFC0-2078-BC43-D3A02BDAEFB3}
+		{3B6C2B7C-0BF4-219E-CB37-15390E8AD572} = {BEFCA328-DFC0-2078-BC43-D3A02BDAEFB3}
+		{EBF4D894-44E6-A658-3A69-64208056DFAF} = {BEFCA328-DFC0-2078-BC43-D3A02BDAEFB3}
+		{540A4579-742C-F3C1-9B6E-E58D6CB14854} = {7A59E8D6-3636-F997-10B0-C761B82FA7CF}
+		{D815AEDF-A1B0-8F8E-8BB6-51DF14C62B07} = {7A59E8D6-3636-F997-10B0-C761B82FA7CF}
+		{44A367F1-BFCC-7763-85CE-2E791986FA0D} = {D815AEDF-A1B0-8F8E-8BB6-51DF14C62B07}
+		{5C3A689E-29C1-6462-0BCE-B1AE34C3A174} = {44A367F1-BFCC-7763-85CE-2E791986FA0D}
+		{72FDA87A-0A1F-8C5A-5D67-35E8B7844D04} = {44A367F1-BFCC-7763-85CE-2E791986FA0D}
+		{E7E63219-3D6A-853F-8160-F9FF74A2A315} = {D815AEDF-A1B0-8F8E-8BB6-51DF14C62B07}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {740CFCE6-1358-407D-86EE-475DA3AA1506}
