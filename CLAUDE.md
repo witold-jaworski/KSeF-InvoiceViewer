@@ -59,5 +59,6 @@ Oryginał: `C:\Users\Hyperbook\Documents\ZigZak\KSeF\Invoice Viewer\KSeF Invoice
 1. Jeżeli obok `*.doc` jest `update.docm` → skopiuj go do katalogu głównego jako `Invoice Viewer.docm`.
    Inaczej: Word COM, `SaveAs2` `*.doc` → `Invoice Viewer.docm` (format 13, `CompatibilityMode` = dotychczasowy, czyli 11).
 2. Zmiany w `Invoice Viewer.docm` tylko w trybie recenzji (`TrackRevisions = true`) i tylko gdy potrzebne.
-3. Przy każdym commicie kopiuj `Invoice Viewer.docm` → `update.docm` obok `*.doc` (nadpisz).
+3. Przy commicie kopiuj `Invoice Viewer.docm` → `update.docm` obok `*.doc` (nadpisz), **tylko gdy `Invoice Viewer.docm` się zmienił**
+   (porównaj zawartość, np. `cmp`; brak `update.docm` = zmiana).
    Autor sam przegląda `update.docm` i zapisuje finalny `*.doc`.

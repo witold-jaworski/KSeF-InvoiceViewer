@@ -194,7 +194,8 @@ Procedura wprowadzania zmian (także przez asystentów AI):
    jako `Invoice Viewer.docm`. W przeciwnym razie zapisz `*.doc` jako `Invoice Viewer.docm`
    (Word, z zachowaniem zgodności z poprzednimi wersjami – tryb zgodności dokumentu bez zmian).
 2. Zmiany wprowadzaj w `Invoice Viewer.docm` w trybie recenzji (śledzenie zmian).
-3. Przy commicie skopiuj `Invoice Viewer.docm` jako `update.docm` obok oryginalnego `*.doc` (nadpisz).
+3. Przy commicie skopiuj `Invoice Viewer.docm` jako `update.docm` obok oryginalnego `*.doc` (nadpisz) –
+   tylko wtedy, gdy `Invoice Viewer.docm` uległ zmianie (różni się od istniejącego `update.docm`).
    Autor przegląda `update.docm` i sam zapisuje finalny `*.doc` (kontrola układu stron i ilustracji).
 
 `Invoice Viewer.docm` i skrót `*.doc.lnk` są wykluczone z repozytorium (`.gitignore`).
