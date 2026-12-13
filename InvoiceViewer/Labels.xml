@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Plik językowy dla programu InvoiceViewer -->
+<labels>
+	<Program.About.AdditionalDescr> <!-- ostatnia linia opisu w AboutBox. wariant pl jest także po angielsku, 
+										 bo AboutBox czyta dane z Assembly, więc jest po angielsku nawet w wersji pl -->
+		<pl>Usage details (command line options etc.) are in the documentaton that accompanies this product</pl>
+		<en>Usage details (command line options etc.) are in the documentaton that accompanies this product</en>
+	</Program.About.AdditionalDescr>
+	
+	<!-- przyciski: [Poprzedni] : [Następny] -->
+	<Label.buttonNext>
+		<pl>Następny &gt;&gt;</pl>
+		<en>Next &gt;&gt;</en>
+	</Label.buttonNext>
+	<Label.buttonPrev>
+		<pl>&lt;&lt; Poprzedni</pl>
+		<en>&lt;&lt; Previous</en>
+	</Label.buttonPrev>
+	<Label.buttonEdit>
+		<pl>Zmień</pl>
+		<en>Edit</en>
+	</Label.buttonEdit>
+	<Label.buttonSave>
+		<pl>Zapisz</pl>
+		<en>Save</en>
+	</Label.buttonSave>
+	<Label.buttonCheck>
+		<pl>Sprawdź</pl>
+		<en>Check</en>
+	</Label.buttonCheck>	
+	<Label.buttonCancel>
+		<pl>Anuluj</pl>
+		<en>Cancel</en>
+	</Label.buttonCancel>	
+	<!-- tytuł listy faktur -->
+	<Label.listHeader>
+		<pl>Przetworzone pliki</pl>
+		<en>Processed files</en>
+	</Label.listHeader>	
+	
+	<!-- tytuł okna programu -->
+	<Label.MainForm>
+		<pl>Podgląd faktur KSeF</pl>
+		<en>KSeF Invoice Viewer</en>
+	</Label.MainForm>
+
+	<!-- tytuł okna zapisu do pliku -->
+	<Label.SaveHtmlFile>
+		<pl>Zapisz plik z wizualizacją faktury</pl>
+		<en>Save the invoice visualization file</en>
+	</Label.SaveHtmlFile>
+
+	<Filters.SaveHtmlFile>
+		<pl>pliki HTML (*.html)|*.html|Wszystkie pliki (*.*)|*.*</pl>
+		<en>HTML files (*.html)|*.html|All files (*.*)|*.*</en>
+	</Filters.SaveHtmlFile>
+
+	<Filters.SavePdfFile>
+		<pl>pliki PDF (*.pdf)|*.pdf|Wszystkie pliki (*.*)|*.*</pl>
+		<en>PDF files (*.pdf)|*.pdf|All files (*.*)|*.*</en>
+	</Filters.SavePdfFile>
+
+	<!-- polecenia menu kontekstowego listy faktur -->
+	<Label.cmdToInvld>
+		<pl>Zaznacz do poprawy</pl>
+		<en>Mark as invalid</en>
+	</Label.cmdToInvld>
+	<Label.cmdToError>
+		<pl>Zaznacz jako błędny</pl>
+		<en>Mark as error</en>
+	</Label.cmdToError>
+	<Label.cmdDelete>
+		<pl>Usuń</pl>
+		<en>Delete</en>
+	</Label.cmdDelete>
+	<Label.Layout>
+		<pl>Układ:</pl>
+		<en>Layout:</en>
+	</Label.Layout>
+	<Label.Layout.Default>
+		<pl>domyślny</pl>
+		<en>default</en>
+	</Label.Layout.Default>
+
+	<!-- podpowiedzi wyświetlanej przy fakturze -->
+	<Tooltip.listInvoices> <!-- argumenty: %invoice% - numer faktury, %date% - data faktury -->
+		<pl>FV %invoice% z %date%</pl>
+		<en>Inv: %invoice%, from %date%</en>
+	</Tooltip.listInvoices>
+	<Tooltip.Error>
+		<pl>błąd przetwarzania pliku</pl>
+		<en>file processing error</en>
+	</Tooltip.Error>
+	
+	<!-- Podpowiedzi do kontrolek okna -->
+	<CtrlTooltip.comboLayout>
+		<pl>Wybór typu wizualizacji faktury KSeF</pl>
+		<en>Selection of the KseF invoice visualization layout</en>
+	</CtrlTooltip.comboLayout>	
+	<CtrlTooltip.buttonPrev>
+		<pl>Przejdź do poprzedniej faktury na liście</pl>
+		<en>Go to the previous invoice from the list</en>
+	</CtrlTooltip.buttonPrev>
+	<CtrlTooltip.buttonNext>
+		<pl>Przejdź do następnej faktury na liście</pl>
+		<en>Go to the next invoice from the list</en>
+	</CtrlTooltip.buttonNext>
+	<CtrlTooltip.btnPrintHtml>
+		<pl>Wydrukuj tę wizualizację (jak stronę z przeglądarki)</pl>
+		<en>Print this visualization (as the browser page)</en>
+	</CtrlTooltip.btnPrintHtml>
+	<CtrlTooltip.btnShow>
+		<pl>Pokaż komunikat o błędzie w tym dokumencie</pl>
+		<en>Show the error message from this document</en>
+	</CtrlTooltip.btnShow>
+	<CtrlTooltip.btnHide>
+		<pl>Ukryj ten komunikat o błędzie</pl>
+		<en>Hide this error message</en>
+	</CtrlTooltip.btnHide>
+	<CtrlTooltip.buttonEdit>
+		<pl>Rozpocznij edycję pól tej faktury</pl>
+		<en>Edit fields in this invoice</en>
+	</CtrlTooltip.buttonEdit>
+	<CtrlTooltip.buttonCancel>
+		<pl>Zrezygnuj z wprowadzonych zmian</pl>
+		<en>Cancel the changes entered during this editing</en>
+	</CtrlTooltip.buttonCancel>
+	<CtrlTooltip.buttonSave>
+		<pl>Sprawdź ten dokument i zachowaj wprowadzone zmiany</pl>
+		<en>Validate this file and save the edits</en>
+	</CtrlTooltip.buttonSave>
+	<CtrlTooltip.buttonCheck>
+		<pl>Sprawdź zgodność tej faktury ze schematem Ministerstwa Finansów</pl>
+		<en>Validate this invoice file against the official scheme</en>
+	</CtrlTooltip.buttonCheck>
+	<CtrlTooltip.btnFlipPDF>
+		<pl>Pokaż/ukryj podgląd PDF</pl>
+		<en>Show/Hide the PDF viewer</en>
+	</CtrlTooltip.btnFlipPDF>
+	<CtrlTooltip.btnFlipHTML>
+		<pl>Pokaż/ukryj wizualizację faktury w KSeF</pl>
+		<en>Show/Hide the KseF invoice visualization</en>
+	</CtrlTooltip.btnFlipHTML>
+	<CtrlTooltip.btnSaveHtml>
+		<pl>Zapisz wizualizację tej faktury do pliku</pl>
+		<en>Save visualization of this invoice to a file</en>
+	</CtrlTooltip.btnSaveHtml>
+	<CtrlTooltip.btnCopyHtml>
+		<pl>Skopiuj do schowka plik z ta wizualizacją</pl>
+		<en>Copy into the clipboard the file with this visualization</en>
+	</CtrlTooltip.btnCopyHtml>
+	<CtrlTooltip.btnSendHtml>
+		<pl>Wyślij wizualizację tej faktury (jako załącznik do wiadomości Miscrosoft Outlook)</pl>
+		<en>Send visualization of this invoice (as an attachement to a Microsoft Outlook message)</en>
+	</CtrlTooltip.btnSendHtml>
+	<CtrlTooltip.webViewHTML>
+		<pl>Wizualizacja faktury KSeF</pl>
+		<en>Visualization of a KSeF invoice</en>
+	</CtrlTooltip.webViewHTML>
+	<CtrlTooltip.webViewPDF>
+		<pl>Faktura źródłowa (plik PDF)</pl>
+		<en>Source invoice (PDF file)</en>
+	</CtrlTooltip.webViewPDF>
+	<CtrlTooltip.textMessage>
+		<pl>Komunikat o błędzie w dokumencie</pl>
+		<en>Document error message</en>
+	</CtrlTooltip.textMessage>
+	<CtrlTooltip.textMessage>
+		<pl>Komunikat o błędzie w dokumencie</pl>
+		<en>Document error message</en>
+	</CtrlTooltip.textMessage>
+	<CtrlTooltip.labelLayout>
+		<pl></pl>
+		<en></en>
+	</CtrlTooltip.labelLayout>
+	<CtrlTooltip.listInvoices>
+		<pl>Lista przetworzonych faktur</pl>
+		<en>Processed invoices list</en>
+	</CtrlTooltip.listInvoices>
+	<!-- regex-y do usuwania z komunikatów o błędach przestrzeni nazw (rozdzielone średnikami - w pl także usuwamy angielskie, i na odwrót) -->
+	<!-- UWAGA: tekst w jezyku polskim nie jeszcze był sprawdzany (może wyglądać inaczej) -->
+	<RegEx.Message.RemoveNamespaces>
+		<!-- małe wyjaśnienie składni RegEx: znak "\" poprzedza wybrany znak, czyli \' oznacza znak "'" (apostrof). ".*?" oznacza "dowolny tekst"  -->
+		<pl> in namespace \'.*?\';http:\/\/.*?:; w przestrzeni nazw \'.*?\'</pl> 
+		<en> in namespace \'.*?\';http:\/\/.*?:; w przestrzeni nazw \'.*?\'</en>
+	</RegEx.Message.RemoveNamespaces>
+	<!-- format komunikatu o błędzie, wyświetlanego w żółtej paneli ponad podglądem HTML -->
+	<Message.Error>
+		<pl>%desc% [*Źródło błędu: %src%]</pl>
+		<en>%desc% [*Error source: %src%]</en>
+	</Message.Error>
+	
+	<Message.BeforeDelete.Text>
+		<pl>Czy na pewno chcesz usunąć plik '%filename%' spośród przetworzonych faktur? 
+		
+		Usunięty plik nie zostanie teraz wysyłany do KSeF, ale może się ponownie pojawiać w tym folderze przy każdym wczytaniu nowych plików. (Plik będzie się na tej liście pojawiał dopóty, dopóki w folderze źródłowym znajduje się odpowiadający mu plik PDF).</pl>
+		<en>Are you sure to delete '%filename%' from the processed files?
+		
+		Removed file will not be sent to KSeF, but it can appear here again together with new batch of the processed files. (It will appear here as long, as there is corresponding PDF file in the input folder).
+		</en>
+	</Message.BeforeDelete.Text>
+	
+	<Message.BeforeDelete.Caption>
+		<pl>Usunąć '%filename%'?</pl>
+		<en>Remove '%filename%'?</en>
+	</Message.BeforeDelete.Caption>
+	
+	<Message.BeforeSave.Text>
+		<pl>
+			Plik '%filename%' zawiera błędy. 
+			Czy zapisać go jako plik 'do poprawy'?
+		</pl>
+		<en>
+			File '%filename%' contains errors.
+			Do you want to save it as the invalid invoice?
+		</en>
+	</Message.BeforeSave.Text>
+
+	<Message.BeforeSave.Caption>
+		<pl>Zapisać plik z błędami?</pl>
+		<en>Save invalid file?</en>
+	</Message.BeforeSave.Caption>
+	
+	<!-- Komunikaty o błędach programu -->
+	<Exception.RuntimeError.Caption>
+		<pl>Błąd programu</pl>
+		<en>Runtime error</en>
+	</Exception.RuntimeError.Caption>
+
+	<Exception.Argument.Mode>
+		<pl>Nieprawidłowa wartość argumentu programu *mode: '%arg%'
+			Dopuszczalne wartości to:
+			  editor
+			  viewer
+			  transform
+			  about
+		</pl>
+		<en>
+			Wrong value of the *mode command-line argument: '%arg%'
+			Accepted values are:
+			  editor
+			  viewer
+			  transform
+			  about
+		</en>		
+	</Exception.Argument.Mode>
+	<Exception.Invoice.UnknownExtension> <!-- argumenty: %fname% - nazwa pliku -->
+		<pl>Nieobsługiwany typ pliku: '%fname%'</pl>
+		<en>Unsupported file type: '%fname%'</en>
+	</Exception.Invoice.UnknownExtension>
+	<Exception.Xml.CannotLoad>
+		<!-- argumenty: %fname% - nazwa pliku -->
+		<pl>Nie udało się załadować pliku: '%fname%'</pl>
+		<en>Cannot load file: '%fname%'</en>
+	</Exception.Xml.CannotLoad>	
+</labels>
+	

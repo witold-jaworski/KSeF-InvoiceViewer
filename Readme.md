@@ -1,0 +1,101 @@
+# KSeF Invoice Viewer
+
+Program dla Windows (WinForms, .NET Framework 4.8) do wizualizacji faktur ustrukturyzowanych KSeF
+(schematy FA(2), FA(3)) zapisanych w plikach `*.xml`. Wizualizację tworzy arkusz transformacji XSLT,
+a wynik (HTML) wyświetla osadzona przeglądarka Edge (WebView2).
+
+Program pracuje w dwóch trybach:
+
+- **interaktywnym** – okno z listą dokumentów i dwoma panelami: po lewej oryginalny dokument (PDF),
+  po prawej jego wizualizacja wygenerowana z XML. Służy do wizualnego porównania oryginałów z wynikiem
+  konwersji (np. przez komponent FromPDF), zmiany statusu plików (`*.xml` / `*.invld` / `*.err`)
+  oraz edycji wybranych pól faktury z weryfikacją według schematu XSD;
+- **wsadowym** – bez interakcji z użytkownikiem tworzy wizualizacje PDF/HTML dla wskazanego zbioru
+  plików `*.xml` (argument `toPDF`, `transform`). Przeznaczony do wywoływania z innych programów
+  (VBA, harmonogram zadań).
+
+> Ten plik jest przeznaczony dla programistów. Instrukcja użytkownika końcowego to dokument Word
+> „KSeF Invoice Viewer.doc”, rozpowszechniany razem z programem.
+
+## Wymagania
+
+- Windows 10/11 (lub Windows Server z zainstalowanym WebView2 Runtime),
+- Visual Studio 2022 z obciążeniem „.NET desktop development” (.NET Framework 4.8 Developer Pack),
+- NuGet: `Microsoft.Web.WebView2` 1.0.2045.28 (odtwarzany automatycznie, por. `packages.config`),
+- opcjonalnie: Microsoft Outlook (przycisk „Wyślij” – interop ładowany dynamicznie z GAC),
+- opcjonalnie: `wkhtmltopdf.exe` (konwersja HTML→PDF w trybie wsadowym, licencja LGPL-3.0).
+
+## Kompilacja i pierwsze uruchomienie
+
+1. Otwórz `KSeF-Viewer.sln` i wykonaj *Restore NuGet Packages* (folder `packages\` nie jest w repozytorium).
+2. Skompiluj konfigurację *Debug* lub *Release* (AnyCPU).
+3. Dostosuj ścieżki w `InvoiceViewer\Config.xml` (np. do danych z folderu `TestData\` – patrz niżej).
+   Plik jest kopiowany do katalogu wynikowego przy kompilacji.
+4. Ustaw argumenty uruchomienia w *Project → Properties → Debug*, np.:
+
+   ```
+   mode editor config "..\..\Config.xml" options "line-breaks"
+   ```
+
+   Program uruchomiony bez argumentów pokazuje tylko okno „O programie”.
+
+## Struktura repozytorium
+
+| Ścieżka | Zawartość |
+|---|---|
+| `InvoiceViewer\Program.cs` | punkt wejścia, analiza argumentów, ładowanie konfiguracji i arkuszy XSLT, „biblioteka” metod statycznych (XML→HTML, ścieżki, etykiety) |
+| `InvoiceViewer\MainForm.cs` | okno główne: lista faktur, panele WebView2 (PDF/HTML), edycja, eksport (zapis, schowek, Outlook), druk do PDF |
+| `InvoiceViewer\Invoice.cs` | pojedynczy dokument (`ListViewItem`): wczytanie XML, status pliku, edycja pól, walidacja XSD |
+| `InvoiceViewer\SerializableSettings.cs` | ustawienia z `Config.xml` (read-only) i stan UI użytkownika (`%AppData%\InvoiceViewer\UserSettings.xml`) |
+| `InvoiceViewer\Html2Pdf\` | wsadowa konwersja HTML→PDF bez okna programu (wkhtmltopdf, program zewnętrzny) |
+| `InvoiceViewer\StepfileLogger.cs` | raportowanie postępu zadania wsadowego „krok po kroku” dla programu wywołującego |
+| `InvoiceViewer\Config.xml` | przykładowa (domyślna) konfiguracja, z komentarzami |
+| `InvoiceViewer\Labels.xml` | teksty interfejsu (pl, en) |
+| `InvoiceViewer\Spis zmian.txt` | dziennik zmian programu (prowadzony ręcznie) |
+| `TestData\` | dane testowe: przykładowe faktury FA(3) z oficjalnego API (XML + PDF), schematy XSD, arkusze XSLT |
+| `docs\TechnicalNotes.md` | szczegółowy opis techniczny |
+
+## Dane testowe
+
+`TestData\invoices\xmls` i `TestData\invoices\pdfs` zawierają 25 przykładowych faktur FA(3)
+(oficjalne przykłady Ministerstwa Finansów). `TestData\XSD` to schematy FA(2)/FA(3),
+a `TestData\XSLT` – arkusze wizualizacji: `Custom\IV*.xslt` (z obsługą edycji, wzorowany na
+Aplikacji Podatnika) oraz `MF\` (oficjalny arkusz MF). Foldery `logs\` i `results\` są puste –
+przeznaczone na wyniki uruchomień (ich zawartość jest ignorowana przez git).
+
+## Najważniejsze argumenty wywołania
+
+Argumenty występują w parach `klucz wartość`, w dowolnej kolejności:
+
+```
+InvoiceViewer.exe mode editor|viewer|about [config "Config.xml"] [lang pl|en] [open "plik"]
+                  [toPDF "*"|"maska"|@"lista.txt"] [srcDir "..\\"] [dstDir "..\\"]
+                  [options "line-breaks;browserUI"] [htmlToPdfCmd "program.exe;args"] ...
+```
+
+Przykład wywołania wsadowego:
+
+```
+InvoiceViewer.exe mode viewer config "..\..\Config.xml" toPDF * srcDir "C:\Faktury\Xml\\" dstDir "C:\Faktury\Pdf\\"
+```
+
+Pełna lista argumentów, opis pliku konfiguracji i architektury: [docs/TechnicalNotes.md](docs/TechnicalNotes.md).
+
+## Dokumentacja użytkownika
+
+Instrukcja użytkownika jest redagowana w Wordzie przez autora. W repozytorium nie ma ani oryginału
+`*.doc`, ani jego roboczej kopii `Invoice Viewer.docm` (są w `.gitignore`). Proponowane zmiany
+w instrukcji są wprowadzane w kopii `*.docm` w trybie recenzji (śledzenia zmian) i przekazywane
+autorowi jako `update.docm` – patrz [docs/TechnicalNotes.md](docs/TechnicalNotes.md#dokumentacja-użytkownika).
+
+Jeżeli zmieniasz zachowanie programu, dopisz też wpis do `InvoiceViewer\Spis zmian.txt`
+i podnieś numer wersji w `InvoiceViewer\Properties\AssemblyInfo.cs`.
+
+## Licencja
+
+Program jest udostępniany na licencji [Mozilla Public License 2.0](LICENSE) (MPL-2.0) – tej samej,
+co Mozilla Firefox. Copyright © 2023-2026 Witold Jaworski.
+
+Komponenty zewnętrzne mają własne licencje: Microsoft WebView2 SDK (licencja typu BSD),
+wkhtmltopdf (LGPL-3.0, nie jest częścią repozytorium). Przykładowe faktury, schematy XSD i arkusz
+wizualizacji MF pochodzą z oficjalnych materiałów Ministerstwa Finansów.

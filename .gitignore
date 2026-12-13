@@ -1,0 +1,35 @@
+# --- Prywatne pliki autora (nie publikować) ---
+/Uwagi.txt
+/*.lnk
+
+# --- Robocza kopia instrukcji użytkownika ---
+# "Invoice Viewer.docm" to kopia robocza do redakcji (tryb recenzji);
+# przy commicie jest kopiowana jako update.docm obok oryginalnego *.doc.
+/Invoice Viewer.docm
+~$*.doc*
+
+# --- Visual Studio ---
+.vs/
+*.user
+*.suo
+*.userprefs
+*.rsuser
+
+# --- Wyniki kompilacji ---
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+publish/
+*.pdb
+
+# --- NuGet (pakiety odtwarzane przez "Restore NuGet Packages") ---
+packages/
+!packages/build/
+*.nupkg
+
+# --- Dane robocze generowane przez program ---
+TestData/invoices/logs/*
+TestData/invoices/results/*
+!TestData/invoices/logs/.gitkeep
+!TestData/invoices/results/.gitkeep

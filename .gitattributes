@@ -1,0 +1,10 @@
+* text=auto
+*.cs diff=csharp
+*.sln text eol=crlf
+*.csproj text eol=crlf
+*.pdf binary
+*.png binary
+*.doc binary
+*.docm binary
+*.exe binary
+*.dll binary

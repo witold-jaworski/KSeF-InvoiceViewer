@@ -1,0 +1,776 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Configuration;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using System.Xml;
+using System.Xml.Xsl;
+using System.Diagnostics;
+using System.Text;
+/*
+* Program do wizualizacji i edycji faktur KSeF
+*/
+namespace InvoiceViewer
+{
+
+	//Prosta pomocnicza struktura z ustawieniami dla głównego okna programu
+	//(nie opłacało się tworzyć dla niej oddzielnego pliku)
+	public struct VisualSettings
+	{
+		public bool listVisible;        //Czy wyświetlać listę (z lewej strony okna programu)
+		public bool buttonsVisible;     //Czy wyświetlać panel z przyciskami u dołu okna programu
+		public bool editEnabled;        //Czy wyświetlać przycisk [Zmień]?
+		public bool browserUI;          //Czy włączyć skróty klawiszowe i menu kontekstowe?
+		public bool printToPDF;			//Czy wydrukować załadowaną stronę do PDF i zamknąć program?
+	}
+
+	internal static class Program
+	{
+		/// <summary>
+		/// The main entry point for the application.
+		/// </summary>
+		private const string DefaultConfigFileName = "Config.xml"; //Domyślna nazwa pliku z konfiguracją programu
+		private static string ConfigFileName; //Nazwa pliku konfiguracji (może ją nadpisać argument config:)
+		private static string LabelsFileName = "Labels.xml"; //Nazwa pliku z tekstami programu
+		private static string LocalUserDataFolder = null; //niestandardowy folder na dane komponentu WebView2 (domyślnie: LocalApplicationData)
+		private static string UserSettingsFolder = null;  //niestandardowy folder na zapis stanu użytkownika (domyślnie: ApplicationData)	
+		private static string mode = "editor"; //Domyślny tryb działania
+		private static string lang = "pl";	   //domyślny język	programu
+		private static XmlDocument config = null; //konfiguracja (dokument XML)
+		private static XmlDocument labels = null; //konfiguracja (dokument XML z tekstami programu)
+		private static readonly XsltArgumentList xsltArgs = new XsltArgumentList(); //ew. lista parametrów arkusza transformacji
+		private static readonly Collection<Program.Layout> layouts = new Collection<Program.Layout>(); //lista dostępnych arkuszy transformacji
+		private static int currentLayout = 0; //Numer aktualnego layout (domyślnie: pierwszy)
+		private static StepfileLogger batchLogger; //Wykorzystywany do ewentualnego raportowania "step-by-step" przetwarzania wsadowego
+												   //(por. właściwość BatchLogger)
+		private static bool insertLineBreaks = false; //Czy zamieniać napotkane w wynikowym HTML sekwencje CRLF na </br> ?
+
+		[STAThread]
+		static void Main(string[] args)
+		{
+			Application.EnableVisualStyles();
+			Application.SetCompatibleTextRenderingDefault(false);
+
+			Args progArgs = new Args(args); //inicjalizacja słownika argumentów programu
+									   //Ustawienia:
+			SerializableSettings serializedSettings = null;
+			//Domyślne ustawienia okna:
+			VisualSettings visualSettings = new VisualSettings { buttonsVisible = true,
+																 listVisible = true,
+																 editEnabled = false, 
+																 browserUI = false,
+																 printToPDF = false}; 
+			string invoiceFileMask = "*"; //Domyślnie: pokaż wszystkie faktury z folderu źródłowego
+			Html2Pdf.Converter converter = null;
+
+			try
+			{
+				//załadowanie pliku z etykietami programu
+				LabelsFileName = FullPath(LabelsFileName); //zapamiętujemy dla ew. komunikatu o błędzie w FindInConfigFile
+				labels = LoadXmlFile(LabelsFileName);
+
+				//Ustalenie języka programu
+				if (progArgs.ContainsKey("lang")) lang = progArgs["lang"]; else lang = "pl";
+
+				//Ustalenie trybu pracy programu (gdy wywołany bez parametru - pokaż okno About i do widzenia)
+				if (progArgs.ContainsKey("mode")) mode = progArgs["mode"]; else mode = "about";
+
+				/* --------------- analiza ewentualnych argumentów z linii poleceń ---------------- */
+				//Załaduj konfigurację programu 
+				if (progArgs.ContainsKey("config")) //Plik z konfiguracją można nadpisać parametrem config:
+				{
+					ConfigFileName = FullPath(progArgs["config"]);
+				}
+				else 
+				{
+					ConfigFileName = FullPath(DefaultConfigFileName);
+				}
+
+				if (progArgs.ContainsKey("localUserDataFolder")) //folder roboczy dla WebView2
+				{
+					LocalUserDataFolder = FullPath(progArgs["localUserDataFolder"]);
+				}
+				else
+				{
+					LocalUserDataFolder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+				}
+
+				if (progArgs.ContainsKey("userSettingsFolder")) //folder do zapisywania stanu UI (per user)
+				{
+					UserSettingsFolder = FullPath(progArgs["userSettingsFolder"]);
+				}
+				else
+				{
+					UserSettingsFolder = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+				}
+
+				//Załaduj konfigurację programu
+				config = LoadXmlFile(ConfigFileName);
+				// (zmienną ConfigFileName zachowujemy dla ew. komunikatu o błędzie w FindInConfigFile)
+
+				LoadHtmlLayouts();//Załaduj zdefiniowane w pliku konfiguracji arkusze transformacji
+
+				if (progArgs.ContainsKey("reset") && progArgs["reset"] == "settings") 
+				{
+					serializedSettings = new SerializableSettings(config, ConfigFileName, true); //nie wczytuj danych
+				}
+				else
+				{ 
+					if (serializedSettings == null) serializedSettings = new SerializableSettings(config, ConfigFileName);
+				}
+
+				//Czy w ustawieniach jest jakieś logo do podmiany?
+				if (serializedSettings.ValueOf(".", "Logo") != null) 
+				{
+					Uri uriLogo = new Uri(FullPath(serializedSettings.ValueOf(".", "Logo")));
+					SetXsltArg(xsltArgs, "plik-logo", uriLogo.AbsoluteUri);
+				}
+
+
+				//Czy program wywołano dla wyświetelnia pojedynczego pliku?
+				if (progArgs.ContainsKey("open"))
+				{
+					invoiceFileMask = Path.GetFileNameWithoutExtension(progArgs["open"]) + ".*"; //Ustaw maskę tak, by wybrany został tylko wskazany plik
+					visualSettings.listVisible = false;
+				}
+
+				//Czy program wywołano dla zapisania wsadowego wygenerowania wizualizacji pliku(ów) do PDF?
+				if (progArgs.ContainsKey("toPDF"))
+				{
+					invoiceFileMask = progArgs["toPDF"];
+					if (invoiceFileMask.StartsWith("@"))
+					{
+						//To ścieżka do pliku z listą faktur - obsłużymy ją w CreateInvoicesList()
+					}
+					else //Tak, to regularna maska:
+					{    //Aby nie przetwarzać jakichś plików *.err czy *.invld
+						if (Path.GetExtension(invoiceFileMask) == "") invoiceFileMask += ".xml"; 
+					}
+
+					//Parametr visualSettings jest związane tylko z WebView2:
+					visualSettings.printToPDF = true;
+
+					//przeniesienie ustawień z pliku konfiguracji do listy parametrów xsltArgs (wykorzystywane przez arkusza transformacji XML->HTML) 
+					serializedSettings.AppendFileExportSettings(xsltArgs); 
+
+					if (progArgs.ContainsKey("sid")) CreateBatchLogger(progArgs["sid"]);
+
+					//Ewentualna podmiana kluczowych ścieżek konfiguracji programu:
+					if (progArgs.ContainsKey("srcDir")) //Ewentualne srcDir nadpisuje na czas wykonywania XMLdir:
+								SetInConfigFile(config, "XMLdir", progArgs["srcDir"]);
+
+					if (progArgs.ContainsKey("dstDir")) //Ewentualne dstDir nadpisuje na czas wykonywania HTMLdir:
+						SetInConfigFile(config, "HTMLdir", progArgs["dstDir"]);
+
+					//Stwórz konwerter wsadowy (wykorzytuję go trochę jak flagę - gdy nie jest null to znaczy, że wybrano opcję toPDF)
+					converter = new Html2Pdf.Converter(progArgs, serializedSettings);
+				}
+
+				if (progArgs.ContainsKey("toXslt"))
+				{
+					Args toXslt = new Args(progArgs["toXslt"]);
+					toXslt.ToXslArgs(xsltArgs);
+				}
+
+				if (progArgs.ContainsKey("options"))
+				{
+					string[] options = progArgs["options"].Split(';'); //Opcje to teksty rozdzielane średnikami
+					foreach (string opt in options)
+					{
+						switch(opt) 
+						{
+							case "browserUI":
+								visualSettings.browserUI = true;
+								break;
+							case "line-breaks":
+								insertLineBreaks = true;
+								break;
+								//poniżej dodaj obsługę kolejnych opcji, o ile się pojawią
+						}
+					}					
+				}
+
+				{   //Upewnijmy się, że istnieją foldery na pliki robocze programu:
+					foreach (var path in new string[]    {
+															Program.UserDataPath(local: true), //%LocalAppdata%\InfoViewer na pliki przeglądarek WebView2
+															FilePath("HTMLdir")				   //np. %Temp%\InvoiceViewer na pliki html faktur
+														})
+					{
+						if (!Directory.Exists(path)) Directory.CreateDirectory(path);
+					}
+				}
+
+				//Czy wywołano dla stworzenia wersji HTML pojedynczego pliku? (to taki tryb "wsadowy")
+				if (progArgs.ContainsKey("transform"))
+				{
+					CreateInvoicesList(Path.GetFileNameWithoutExtension(progArgs["transform"]) + ".*"); //stwórz wskazany plik
+					return; //i koniec działania!
+				}
+
+				switch (mode)
+				{
+					case "about":
+							AboutBox about = new AboutBox();
+							about.ShowDialog();
+							return;
+					case "viewer":
+							//Gdy mamy tylko wyświetlić pojedynczy plik - ukryj panel z przyciskami
+							if (progArgs.ContainsKey("open")) visualSettings.buttonsVisible = false;
+						break;
+					case "editor":
+						//przepuszamy dalej - do otwarcia okna
+						visualSettings.editEnabled = true;
+						break;
+					default:
+						throw new ArgumentException(Label("Exception.Argument.Mode", new Args{ { "%arg%", mode } }));
+				}
+
+				if(converter != null && converter.Enabled)
+				{
+					converter.ToPdf(CreateInvoicesList(invoiceFileMask));
+				}
+				else
+				{
+					/* --------------------- wyświetlenie głownego okna programu --------------------- */
+					Application.Run(new MainForm(CreateInvoicesList(invoiceFileMask), serializedSettings, visualSettings));
+					//Application.Run(new TestForm());
+				}
+			}
+			catch (Exception ex)
+			{
+				var title = labels == null ? "Runtime error" : Label("Exception.RuntimeError.Caption");
+
+				if (runningAsSystemUser) //W trybie wsadowym daj szansę "złapać" komunikat w standard output:
+				{
+					Console.WriteLine($"{title}\n{ex.Message}");
+				}
+				else
+				{
+					MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+				}
+			}
+		}
+
+		/* ----------------------- Metody statyczne tej klasy to "biblioteka procedur" dla pozostałych klas  ------------------------------ */
+		internal class Args : Dictionary<string, string> //Skrót, by nie pisać długich list argumentów
+		{
+			//Domyślny konstruktor
+			public Args() : base() { }
+
+			//Pomocniczy konstruktor: Tworzy poręczny słownik klucz : wartość z "płaskiej" listy tekstów (np. argumentów programu)
+			//Argumenty
+			//	values: lista tekstów, z których parzyste są traktowane jako klucze, a nieparzyste - jako wartości
+			public Args(string[] values) : base()
+			{
+				for (int i = 0; i < values.Length - 1; i += 2)
+				{
+					this.Add(values[i], values[i + 1]);
+				}
+			}
+
+			//Pomocniczy konstruktor: Tworzy poręczny słownik klucz z tekstu, który stara się zinterpretować
+			//Argumenty
+			//	values: tekst w postaci:	nazwa:wartość[;nazwa:wartość]
+			public Args(string values) : base()
+			{
+				string[] pairs = values.Split(';');
+
+				for (int i = 0; i < pairs.Length; i += 1)
+				{
+					string[] pair = pairs[i].Split(':');
+					this.Add(pair[0], pair[1]);
+				}
+			}
+
+			//Pomocnicza metoda: 
+			//Argumenty:
+			//	key:	klucz
+			//	node:	węzeł xml
+			//Metoda nie dodaje do listy elementów z node = null
+			public void Add(string key, XmlNode node)
+			{
+				if (node == null) return;
+				base.Add(key, node.InnerText);
+			}
+			//Dopisuje zawartość do podanej listy argumentów XSLT:
+			//Argumenty:
+			//	list:	lista argumentów Xslt, do której zostanie dodana zawartość tego słownika
+			public void ToXslArgs(XsltArgumentList list)
+			{ 
+				foreach(string key in this.Keys)
+				{
+					SetXsltArg(list, key, this[key]);	
+				}
+			}
+		}
+
+		internal class Layout //pomocnicza klasa na skompilowany arkusz transformacji
+		{
+			private readonly Dictionary<String, XslCompiledTransform> xslts = new Dictionary<String, XslCompiledTransform>(); //Słownik na skompilowane transformacje.
+																													 //Zawiera co najmniej jeden element ["*"]
+			private readonly string description; //Nazwa (do wyświetlania w liście rozwijalnej ponad panelą HTML)
+			private readonly bool updatable; //true, jeżeli wynikowy plik HTML obsługuje funkcję edycji 
+
+			//Konstruktor:
+			//Argumenty:
+			//	xml:	element <XSLfile>, zawierający co najniej ścieżkę do pliku transformacji, a opcjonalnie - atrybuty "name" i "editable"
+			//	index:	informacyjnie: numer tego arkusza transformacji w pliku konfiguracji (0, 1, ...)
+			public Layout(XmlElement xml, int index) 
+			{
+				if (index == 0) //Sprawa domyślnych nazw dla sytuacji gdy jest wiele aruszy transformacji:
+				{
+					description = Label("Label.Layout.Default");
+				}
+				else
+				{ 
+					description = Label("Label.Layout").Replace(":", " " + index.ToString()); //"Układ 1", "Układ 2", ....
+				}
+
+				if (xml.HasAttribute("name")) description = xml.GetAttribute("name"); //Oczywiście, jeżeli w pliku konfiguracji jest nazwa - to jej użyj!
+				
+				updatable = false;
+				if (xml.HasAttribute("editable")) updatable = (xml.GetAttribute("editable") == "1");
+
+				var node = xml.SelectSingleNode("Base"); //Czy to wariant wielojęzykowy?
+				if (node == null) //Nie, to pojedynczy plik
+				{
+					xslts.Add("*",getXslt(xml.InnerText)); //Element ["*"] to element domyślny
+				}
+				else //Wariant wielojęzykowy: zawiera elementy Base (ścieżka do wariantu bazowego) i Country (przypisanie wariantów językowych do krajów)
+				{
+					var transforms = new Dictionary<string, XslCompiledTransform>(); //Pomocniczy słownik wariantów (klucz: "*", "en", "pl", ...)
+
+					xslts.Add("*", getXslt(node.InnerText)); //Element "*" to element domyślny - zawsze obecny jako pierwszy element słownika.
+					var path = FullPath(node.InnerText); //path: format ścieżki z miejscem na dodawanie przyrostków (przygptowany w linii poniżej:)
+					path = Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + "-{0}" + Path.GetExtension(path));
+					var countries = xml.SelectNodes("Country");
+					foreach(var country in countries.Cast<XmlElement>())
+					{
+						string variant = country.GetAttribute("variant");
+						if (variant == null) continue; //coś nie tak  - zignoruj ten przypadek
+						if (transforms.ContainsKey(variant) == false) //Jezeli takiego wariantu jeszcze nie mieliśmy - dopisz do słownika
+						{
+							transforms.Add(variant,getXslt(String.Format(path,variant)));
+						}
+						xslts.Add(country.InnerText, transforms[variant]); //Dodaj tę transformację do słownika kodów krajów
+					}
+
+					Debug.Assert(xslts.ContainsKey("default"),"Nieprawidłowy plik konfiguracji - brak elementu <Country> z wartością 'default'");
+					//W tym miejscu xlsts powinna zawierać co najmniej dwa elementy: ["*"] i ["default"]
+				}
+			}
+			//Pomocnicza: wczytuje i kompiluje arkusz transformacji ze wskazanego pliku
+			//Argumenty:
+			//	path: ścieżka do pliku z arkuszem transformacji
+			private XslCompiledTransform getXslt(string path) 
+			{
+				var xslt = new XslCompiledTransform();
+				XsltSettings settings = new XsltSettings();
+				XmlResolver resolver = new XmlUrlResolver();
+				settings.EnableDocumentFunction = true;
+				xslt.Load(FullPath(path), settings, resolver);
+				return xslt;
+			}
+
+			//Wykonuje transformację XSLT podanego dokumentu
+			//Argumenty:
+			//	xml:		transformowany dokument
+			//	args:		argumenty (lista może nie mieć elementów, ale nie może być null)
+			//  writer:		obiekt docelowy 
+			public void ToHTML(XmlDocument xml, XsltArgumentList args, XmlWriter result)
+			{
+				if (xslts.Count > 1) //Ten układ ma warianty językowe (zależne od kodu kraju Nabywcy)
+				{
+					var countryCode = xml.SelectSingleNode("//*[local-name()='Podmiot2']/*[local-name() = 'Adres']/*[local-name() ='KodKraju']"); //Kod kraju Podmiotu2
+					if (countryCode == null) //Coś jest nie tak - brak kodu kraju
+					{						 //użyj domyślnej transformacji (tej z elementu <Base>)
+						xslts["*"].Transform(xml, args, result);
+					}
+					else //Dopsauj arkusz trasnformacji do podanego kraju
+					{
+						if (xslts.ContainsKey(countryCode.InnerText))
+						{
+							xslts[countryCode.InnerText].Transform(xml, args, result);
+						}
+						else
+						{
+							xslts["default"].Transform(xml, args, result);
+						}
+					}
+				}
+				else //Bez wariantów - użyj jedynej dostępnej transformacji
+				{
+					xslts["*"].Transform(xml, args, result);
+				}
+			}
+			//Nazwa układu (dla listy rozwijalnej)
+			public string Name { get { return description; } }
+
+			//Zwraca true, jeżeli arkusz transformacji generuje pliki HTML obsługujące funkcję edycji
+			public bool isEditable { get { return updatable; } }
+		}
+
+		//Pomocnicza funkcja, wypełniająca listę layouts na podstawie pliku konfiguracji
+		private static void LoadHtmlLayouts()
+		{
+			XmlNodeList nodes = config.DocumentElement.SelectNodes("//XSLfile");
+			for(int i = 0; i < nodes.Count; i++) 
+			{
+				layouts.Add(new Layout((XmlElement)nodes[i], i));
+			}
+		}
+
+		//Zwraca true, jezeli aktualny arkusz transformacji obsługuje funkcję edycji
+		public static bool isCurrentLayoutEditable { get { return layouts[currentLayout].isEditable; } }
+
+		//zwraca true, jeżeli program uruchomiono na użytkowniku systemowym
+		public static bool runningAsSystemUser { get { return Process.GetCurrentProcess().SessionId == 0; } }
+
+		//Numer aktualnego arkusza transformacji (0 - pierwszy, 1 - drugi, itd.)
+		public static int CurrentLayout 
+		{ 
+			get { return currentLayout; } 
+			set 
+			{ 
+				if (currentLayout != value)
+				{   //Przy zmianie arkusza transformacji trzeba usunąć wszystkie pliki html, aby wymusić ich ponowne utworzenie:
+					ClearTempFolder();
+					currentLayout = value;
+				}
+			}
+		}
+
+		//Zwraca listę nazw dostępnych układów (wykorzystywane do do wypełnienia listy rozwijalnej układów w MainForm)
+		public static string[] LayoutNames()
+		{
+			string[] names = new string[layouts.Count];
+			for (int i = 0; i < layouts.Count; i++)
+			{
+				names[i] = layouts[i].Name;
+			}
+			return names;
+		}
+
+		//Pomocnicza: dodaje / zmienia jesten z parametrów arkusza XSLT
+		//Argumenty:
+		//	args:	modyfikowana lista
+		//	name:	nazwa argumentu
+		//	value:	wartość argumentu
+		//	ns:		opcjonalnie: przestrzeń nazw
+		public static void SetXsltArg(XsltArgumentList args, string name, object value, string ns = "")
+		{
+			if (args.GetParam(name, ns) != null) //Jezeli taki parametr jest już na liscie...
+			{
+				args.RemoveParam(name, ns); //.. to go usuń!
+			}
+			args.AddParam(name, ns, value);
+		}
+
+		//Pomocnicza: skrót do odczytywania tekstów ze wskazanego pliku konfiguracyjnego (Lang.xml lub Config.xml)
+		//Argumenty:
+		//	file:		przeszukiwana zawartość pliku
+		//  xpath:		wyrażenie xpath, wybierające pojedynczy element
+		//	fileName:	nazwa przeszukiwanego pliku (dla ewentualnego komunikatu o błędzie)
+		//  args:		słownik par klucz:wartość, zmieniający w tekście odczytanym z pliku konfiguracji
+		//				wszystkie wystąpienia <klucz> tekstem <wartość>. Może być null
+		//	defaultVal:	opcjonalny: Jeżeli null, program zgłsza wyjątek o braku pola w pliku konfiguracji
+		//Procedura zgasza wyjątek, gdy nie znalazła wskazanego węzła
+		static private string FindInConfigFile(XmlDocument file, string xpath, string fileName, Args args, string defaultVal = null)
+		{
+			var result = file.DocumentElement.SelectSingleNode(xpath);
+			if (result == null)
+			{
+				if (defaultVal == null)
+				{ 
+#pragma warning disable CS0618 // Type or member is obsolete
+				throw new ConfigurationException("Could not find node '" + xpath + "' in the configuration file ('" + fileName + "')");
+#pragma warning restore CS0618 // Type or member is obsolete
+				}
+				else 
+				{ 
+					return defaultVal; 
+				}
+			}
+			else
+			{
+				string expr = result.InnerText;
+				if (args != null)
+				{
+					foreach (string key in args.Keys)
+					{
+						expr = expr.Replace(key, args[key]);
+					}
+				}
+				return expr;
+			}
+		}
+
+		//Pomocnicza: skrót do dynamicznej modyfikacji tekstu we wskazanym pliku konfiguracyjnym (Lang.xml lub Config.xml)
+		//Argumenty:
+		//	file:		przeszukiwana zawartość pliku
+		//  xpath:		wyrażenie xpath, wybierające pojedynczy element
+		//	newVal:		nowa wartość dla elementu <xpath>
+		//Procedura nie zgłasza żadnego wyjątku, gdy nie znalazła wskazanego węzła
+		static private void SetInConfigFile(XmlDocument file, string xpath, string newValue)
+		{
+			var result = file.DocumentElement.SelectSingleNode(xpath);
+			if (result != null) result.InnerText = newValue;
+		}
+
+		//Tworzy obiekt XMLDocument z zawartością wczytaną z pliku XML 
+		//Argumenty:
+		//	path:			ścieżka do pliku XML
+		//Zwraca: obiekt XmlDocument 
+		//(Pomocnicze, aby trafniej zakomunikować ewentualny brak pliku z konfiguracją)
+		public static XmlDocument LoadXmlFile(string path)
+		{
+			XmlDocument xml = new XmlDocument();
+			try
+			{
+				xml.Load(path);	
+			}
+			catch 
+			{
+				if (path == ConfigFileName || path == LabelsFileName)
+				{
+#pragma warning disable CS0618 // Type or member is obsolete
+					throw new ConfigurationException("Cannot load configuration file '" + path + "'");
+#pragma warning restore CS0618 // Type or member is obsolete
+				}
+				else
+				{
+					throw new InvalidDataException(Label("Exception.Xml.CannotLoad", new Args { { "%fname%", path} }));
+				}
+			}
+			return xml;
+		}
+
+		//Skrót do odwoływania się do pól konfiguracji programu
+		//Argumenty:
+		//  xpath:			wyrażenie xpath, wybierające pojedynczy element
+		//  args:			opcjonalny słownik par klucz:wartość, zmieniający w tekście odczytanym z pliku konfiguracji
+		//					wszystkie wystąpienia <klucz> tekstem <wartość>
+		//  defaultValue:	opcjonalny. Jeżeli null - program zgłosi wyjątek, gdy żądany klucz <xpath> nie istnieje
+		//Procedura zgasza wyjątek, gdy nie znalazła wskazanego węzła
+		static public string Cnf(string xpath, Args args = null, string defaultValue = null)
+		{
+			return FindInConfigFile(config,xpath,ConfigFileName, args, defaultValue);
+		}
+
+		//Podaje tekst w aktualnym języku, związany podanym identyfikatorem
+		//Argumenty:
+		//  id:		identyfikator (np. nazwa kontrolki)
+		//  args:	opcjonalny słownik par klucz:wartość, zmieniający w tekście odczytanym z pliku konfiguracji
+		//			wszystkie wystąpienia <klucz> tekstem <wartość>
+		//Procedura zgasza wyjątek, gdy nie znalazła wskazanego węzła
+		static public string Label(string id, Args args = null)
+		{
+			return FindInConfigFile(labels, id + "/" + lang, LabelsFileName, args).Replace("\t", ""); //Usuń ewentualne tabulacje 
+		}
+
+		//Skrót - zwraca zawsze pełną ścieżkę
+		//Argumenty:
+		//  path: ścieżka, która może być względna
+		//Ścieżki względne "urealnia" od folderu programu
+		static public string FullPath(string path)
+		{
+			path = Environment.ExpandEnvironmentVariables(path);	//Aby można było stosować %temp%
+			if (System.IO.Path.IsPathRooted(path)) return path;
+			else return AppContext.BaseDirectory + path;
+		}
+
+		//Skrót do odwoływania się do pola konfiguracji programu, które może zawierać względną ścieżkę do pliku
+		//Argumenty:
+		//  xpath: wyrażenie xpath, wybierające pojedynczy element
+		//Zwraca zawsze pełną ścieżkę (ścieżki względne "urealnia" od folderu programu)
+		static public string FilePath(string xpath)
+		{
+			return FullPath(Cnf(xpath));
+		}
+
+
+		//Pomocnicze: ścieżka do folderu z danymi przeglądarek i innymi danymi użytkownika - takimi, które mogą być utworzone
+		//przy pierwszym uruchomieniu: AppData (Local)\InvoiceViewer
+		//Argumenty:
+		//	local:	opcjonalny. Jezeli True, zwraca dane z AppData (Local)\InvoiceViewer. Jezeli False - z AppData (roaming).
+		//			domyślnie: true.
+		public static string UserDataPath(bool local = true)
+		{
+			string appDataPath;
+			if (local)
+				appDataPath = LocalUserDataFolder;
+			else
+				appDataPath = UserSettingsFolder;
+
+			return Path.Combine(appDataPath, Path.GetFileNameWithoutExtension(Application.ExecutablePath));
+		}
+
+		//Pomocnicze: wykonuje transformację XSLT (wykorzystywany w konstruktorze Invoice)
+		//Argumenty:
+		//	xml:		transformowany dokument
+		//  resultFile: ścieżka do pliku wynikowego
+		public static void XmlToHtml (XmlDocument xml, string resultFile)
+		{
+			//var writer = new XmlTextWriter(resultFile, null);
+			//layouts[currentLayout].ToHTML(xml, xsltArgs, writer);
+			//writer.Close(); //Koniecznie zamknij jawnie ten Writer, bo inaczej jest zamykany wg widzimisie Grabage Collector,
+			//i po naciśnięciu przycisku [Zapisz] na zakończenie edycji pojawiają się często konflikty przy próbie usunięcia tego pliku (por. Invoice.ApplyEdits())!
+			var html = XmlToHtmlString(xml);
+			File.WriteAllText(resultFile, html);
+		}
+
+
+		//Pomocnicze: wykonuje transformację XSLT (wykorzystywany w konstruktorze Invoice)
+		//Argumenty:
+		//	xml:		transformowany dokument
+		//Zwraca: wynik w postaci tekstu z kodem HTML
+		public static string XmlToHtmlString(XmlDocument xml)
+		{
+			var settings = new XmlWriterSettings()   //aby nie dodawał deklaracji <?xml ... enconding="utf-16"?> z przodu pliku:
+			{ 
+				OmitXmlDeclaration = true,					
+				ConformanceLevel = ConformanceLevel.Fragment
+			};
+			StringWriter result = new StringWriter();
+			XmlWriter outp = XmlWriter.Create(result, settings); 
+			layouts[currentLayout].ToHTML(xml, xsltArgs, outp);
+			outp.Close();
+			var html = result.ToString();
+			if (insertLineBreaks)
+			{//zastąp w <body> ewentualne znaki nowej linii tagami <BR>:
+				int pos = html.IndexOf("<body");
+				if (pos != -1)
+				{
+					html = html.Substring(0, pos) + html.Substring(pos).Replace("\r\n", "<br/>");
+				}
+			}
+			return html;
+		}
+
+
+		//Pomocnicze: wykonuje transformację XSLT w celu eksportu danych (lub zapisania pliku do schowka)
+		//Argumenty:
+		//	xml:		transformowany dokument
+		//  resultFile: nazwa (tylko!) pliku wynikowego - BEZ rozszerzenia (otrzyma *.html)
+		//	settings:	SerializableSettings (tak trochę głupio przekazwyane "dookoła", ale to wynika z tego, że czasami program jest wywoływany w trybie wsadowym)
+		//Funkcja zwraca pełną ścieżkę do utworzonego pliku *.html
+		public static string ExportToHtml(XmlDocument xml, string resultFileName, SerializableSettings settings)
+		{
+			string path = UserDataPath(); //%AppData%/Local/InvoiceViewer
+
+			//Na początku: usuń ze ścieżki roboczej wszelkie inne pliki *.html i - przy okazji *.pdf.
+			//Przyczyna: *Zakładam* że ta funkcja będzie służyć do tworzenia pojedynczych plików *.html z aktualnie wyswietlanej faktury
+			//do dalszego przetwarzania przyciskami "SaveAs", "Copy", "Send". 
+			//Jeżeli generujemy nowy plik, to znaczy że ewentualne pliki umieszczone poprzednio przez te polecenia są już niepotrzebne
+			//No chyba, że użytkownik zamyśli się w oknie dialogowym 'SaveAs", i otworzy drugą instancję programu, ale to siła wyższa.
+			ClearTempFolder(path: path, mask: "*.html");
+			ClearTempFolder(path: path, mask: "*.pdf");
+
+			//Zapisujemy plik do katalogu na pliki tymczasowe
+			string resultFile = Path.Combine(path, resultFileName + ".html");
+
+			settings.AppendFileExportSettings(xsltArgs); //Na chwilę musimy zmienić niektóre parametry arkusza transformacji...
+			//var writer = new XmlTextWriter(resultFile, null);
+			//layouts[currentLayout].ToHTML(xml, xsltArgs, writer);
+			//writer.Close(); //Koniecznie zamknij jawnie ten Writer, bo inaczej jest zamykany wg widzimisie Grabage Collector,
+							//i po naciśnięciu przycisku [Zapisz] na zakończenie edycji pojawiają się często konflikty przy próbie usunięcia tego pliku (por. Invoice.ApplyEdits())!
+			var html = XmlToHtmlString(xml);
+			File.WriteAllText(resultFile, html);
+			settings.RemoveFileExportSettings(xsltArgs); //..A zaraz potem należy te dodatkowe parametry usunąc
+			return resultFile;
+		}
+
+		//Czyści tymczasowy folder z plikami *.html
+		//Argumenty:
+		//	path:	opcjonalny: domyślnie: "HTMLDir"
+		//  mask:	opcjonalny: maska plików, które mają być usunięte (domyślnie: "*")
+		private static void ClearTempFolder(string path = null, string mask = "*")
+		{
+			if(path == null) path = FilePath("HTMLdir");
+			DirectoryInfo dir = new DirectoryInfo(path);
+			if (mask == "*") //Jak wszystko - to załatw to poprzez usunięcie i ponowne stworzenie folderu
+			{
+				if (dir.Exists) dir.Delete(true);
+				Directory.CreateDirectory(path);
+			}
+			else //Usuń wybrane pliki
+			{
+				foreach(var file in dir.GetFiles(mask))
+				{
+					file.Delete();
+				}
+
+			}
+		}
+		//Pomocnicze: tworzy kolekcję elementów listy faktur (przy okazji generując ich pliki HTML z podglądem)
+		//Argumenty:
+		//	fileMask:	opcjonalny: nazwa pliku (bez ścieżki) - domyślnie: * (wszystkie)
+		//				jeżeli zaczyna się od "@" - to jest ścieżka (może względna) do pliku z listą faktur
+		private static Collection<ListViewItem> CreateInvoicesList(string fileMask = "*")
+		{
+			Collection<ListViewItem> result = new Collection<ListViewItem>();
+			Invoice inv;
+			var srcDir = FilePath("XMLdir");
+			var wrkDir = FilePath("HTMLdir");
+			//Przygotowanie listy faktur:
+			string[] files; //Lista pełnych ścieżek do przetwarzanych plików
+			
+			if (fileMask.StartsWith("@"))
+			{
+				var path = fileMask.Substring(1); //ścieżka do pliku: bez wiodącego znaku "@"
+				var enc = Encoding.GetEncoding(Cnf("filesEncode", defaultValue: "utf-8"));
+				files = File.ReadAllLines(FullPath(path),enc); //To na razie nazwy plików *.xml bez ścieżki (ale z rozszerzeniem ".xml")
+				for (int i = 0; i < files.Length; i++) //Uzupełnij te ścieżki
+							files[i] = Path.Combine(srcDir, files[i]); //Zakładamy, że te pliki istnieją (odpowiedzialność Wywołującego)
+			}
+			else //Odczytaj z folderu źdódłowego, wg maski.
+				files = Directory.GetFiles(srcDir, fileMask, SearchOption.TopDirectoryOnly);
+
+			//Usuń ewentualne poprzednie wersje tych plików z folder roboczego (bo może się tam jeszcze "obijają")
+			foreach (string path in files)
+			{	
+				var fmask = Path.GetFileNameWithoutExtension(path) + ".*";
+				ClearTempFolder(path: wrkDir, mask: fmask); //wyczyść te pliki z tymczasowego foldera na nasze pliki HTML)
+			}
+			//Wypełnij listę faktur
+			foreach (string path in files) 
+			{
+				inv = new Invoice(path);
+				result.Add(inv);
+				if (files.Length == 1) inv.UrlHTML(); //jeżeli to pojedynczy plik: wymuś utworzenie HTML.
+			}
+			
+			return result;
+		}
+		//Pomocznicza: usuwa zaciemniające komunikat wyliczenia przestrzeni nazw
+		//Argumenty:
+		//	msg: oryginalny komunikat (jak od XmlDocument.Validate)
+		public static string RemoveNamespacesFromMessage(string msg)
+		{
+			string result = msg;
+			string[] expressions = Label("RegEx.Message.RemoveNamespaces").Split(';');
+			foreach (string expr in expressions)
+			{
+				result = System.Text.RegularExpressions.Regex.Replace(result, expr, "");
+			}
+			return result;
+		}
+	
+		//Wykorzystywane w przetwarzaniu wsadowym: zwraca instancję loggera
+		public static StepfileLogger BatchLogger { get { return batchLogger; } }
+
+		//Tworzy instancję zwracaną przez BatchLogger
+		//Argumenty:
+		//	sid: SessionId: unikalny identyfikator sesji
+		private static void CreateBatchLogger(string sid)
+		{
+			var stepfiles = Cnf("stepfiles");
+			if (stepfiles == null) return; //nie ma folderu - nie będzie loggera
+			stepfiles = FullPath(stepfiles);
+			var encoding = Cnf("filesEncode", defaultValue: "utf-8");
+			batchLogger = new StepfileLogger(stepfiles,sid,encoding);
+		}
+	}
+}

@@ -1,0 +1,229 @@
+﻿Dziennik zmian wprowadzonych do programu KSeF Invoice Viewer
+
+2023-10-17
+wersja programu: 1.0.1
+Zmienione moduły: MainForm.cs
+Szczegóły: program wywołany w trybie pojedynczego pliku (argument "open") niczego nie wyświetlał. Okazuje się, że gdy lista faktur jest niewidoczna, 
+pomimo ustawienia indeksu nie występują zdarzenia OnSelectedIndexChanged. Dodałem pomocniczą procedu ShowInPanes(invoice), wywoływaną dla tego przypadku pod koniec konstruktora. 
+Aby nie powielać kodu, z tej samej procedury korzysta teraz obsługa zdarzenia OnSelectedIndexChanged().
+
+2023-10-26
+wersja programu: 1.0.5
+Zmienione moduły: MainForm.cs, SerializableSettings.cs
+Szczegóły: szerokość listy faktury może teraz być zmieniona poprzez opcjonalny zapis w pliku konfiguracji (UI/listWidth, liczba całkowita w px).
+W związku z tym dodałem do struktury SerializableSettings pole "tylko do odczytu": ListWidth, którgo wartością domyślną jest stała MainForm.DefaultInvoiceListWidth.
+
+Zmienione moduły: Invoices.cs
+Wewnętrzne: teraz każdy plik HTML tworzy się przy pierwszej próbie "zajrzenia" do faktury. (To przygotowanie do ew. zmiany arkusza transformacji 
+w trakcie działania programu)
+
+Zmienione moduły: Program.cs
+Szczegóły: dodany parametr toXslt, pozwalający przekazać parametry do arkusza transformacji. (Parametry przekazywane są jako pojedynczy tekst, 
+postaci "nazwa:wartość[;nazwa:wartość][;...]")
+
+Zmienione moduły: MainForm.cs + designer
+Szczegóły: dodana górna panel przeglądarki HTML, na razie tylko z przyciskiem wydruku zawartości 
+
+2023-10-30
+wersja programu: 1.1.0
+Zmienione moduły: wszystkie
+*Dodano do pliku konfiguracji opcjonalny element UI/noPDF. Jeżeli = 1, to panel z PDF jest ukryta.
+*Dodano obsługę wyświetlania błędów zapisanych w plikach *.err i *.invld (żółta panel ponad HTML). Współpracuje z poprawionym arkuszem 
+transformacji: gdy w dokumencie istnieje Error/XPath, to program nadaje wskazanemu elementowi atrybut "tag" = "error". Arkusz transformacji
+zabarwia taki element na różowo i się do niego przewija.
+*Dodano do listy menu kontekstowe: aktualnie umożliwia zmianę rozszerzenia pliku na "błąd" (*.err) lub "do poprawienia" (*.invld) lub jego usunięcie
+*Dodano do pliku konfiguracji opcjonalny element UI/allowDeleteCommand. Jeżeli = 0, menu kontekstowe nie wyświetli polecenia usuwania faktur 
+
+2023-11-05
+wersja programu: 1.2.0
+Zmienione moduły: wszystkie
+*Dodano obsługę alternatywnych arkuszy transformacji. W pliku konfiguracyjnym można umieszczać więcej niż jeden element <XSLfile>. W liście rozwijalnej ponad panelą HTML
+arkusze są wyświetlane w takiej kolejności, w jakiej podano je w pliku konfiguracji. Dodatkowo element <XSLfile> może mieć atrybuty:
+	name:		nazwa, pod jaka szablon figuruje na liście rozwijalnej. Domyślnie - pierwszy element to "domyślny", a kolejne - to "Układ 1", "Układ 2", itd.
+	editable:	"1", jeżeli szablon obsługuje funkcję edycji (Classic.xslt ją obsługuje). Domyślnie - "0" (nieobsługiwana)
+*Dodano do górnego panelu listę wyboru aktualnego arkusza transformacji. Jeżeli dodasz do pliku konfiguracji drugi element <XSLfile> ze ścieżką do arkusza MF,
+możesz się przełączać pomiędzy tymi dwoma alternatywnymi widokami
+*Dodano funkcję edycji. Jest dostępna o ile:
+		1. W piku konfiguracji znajdują się elementy <XSDfile> (ścieżka do schematu faktury) i <XSDns> (przestrzeń nazw faktury)
+		2. Arkusz transformacji obsługuje edycję (element <XSLfile> ma atrybut editable="1")
+Plików "błędnych" (*.err) nie można edytować, ale za pomoca menu kontekstowego listy można je ręcznie zmienić na pliki "do poprawy" (*.invld), dla których edycja jest dostępna.
+W trybie edycji ukrywane są: lista faktur, lista arkuszy transformacji, oraz wyłączane sa przyciski [Następny] i [Poprzedni]. Jedynym wyściem z tego trybu są przyciski:
+		[Anuluj] -	porzuca wszelkiw wprowadzone zmiany;
+		[Zapisz] -	sprawdza poprawność dokumentu. Jezeli znalazł błąd w pliku, który dotychczas był OK - wyświetla komunikat, proponujący zmienić ten plik na 'do poprawy' (*.invld) 
+					i do niego zapisać te błędne dane. Jezeli w wyniku wprowadzonych zmian pliku *.invld nie ma już błędów - jest zmieniany na "normalny" (*.xml).
+
+Dodatkowo dodałem pomocniczy przycisk [Sprawdź], który tylko sprawdza dokument ze schematem i wyświetla ewentualne błędy.
+UWAGA: kwestia zaznaczania błędów w podglądzie dokumentu to sprawa arkusza transformacji. Program oznacza błędny element dodając do niego atrybut "tag" o wartości "error". 
+W dokumencie atrybuty "tag" są unikalne. 
+*Dodano do pliku konfiguracji element <EditableFields>, zawierający wyliczenie (rozdzielane średnikami) lokalnych nazw pól faktury, które mogą być edytowane. 
+Powinny być zgodne z tym, co wyświetla arkusz transformacji. Koniecznie stawiaj średnik za ostatnim elementem!
+*Dodano do pliku konfiguracji element <DoNotModify>, zawierający listę elementów - "kontenerów", zawartość nie powinna być edytowana (np. Podmiot1). Oprócz lokalnych nazw 
+tych elementów można tu umieszczać ścieżki XPath: program rozpoznaje je po początku: "//". (W wyrażeniach XPath można używać przedrostka ns "ksf:", np. "ksf:Stopka[2];". 
+Jest przypisywany do przestrzeni nazw podanej w elemencie <XSDns>). Koniecznie stawiaj średnik za ostatnim elementem!
+
+2023-11-13
+wersja programu: 1.2.1
+Poprawianie błędów:
+
+Zmienione moduły:
+MainForm.Designer, MainForm, Invoice
+Szczegóły: Kliknięcie w ikonę listy przełączało ją na kolejną z przypisanej listy obrazów. Przyczyną było użycie funkcjonalności obrazów adaptowalnych checkboxów (StateImageIndex) 
+zamiast ImageIndex. Definicja listy faktur została poprawiona (wyłączyłem funkcję możliwość zaznaczania/odznaczania pozycji). Przeniosłem przypisanie listy ikon imageStateIcons ze 
+StateImageList do SmallImageList.
+
+Zmienione moduły:
+MainForm
+Szczegóły:
+Stan przycisku [Zmień] nie ulegał zmianie po zmianie statusu faktury z/na "błędną". Dodałem odpowiednie polecenia do metod cmdToInvld_Click(), cmdToError_Click
+
+Szczegóły:
+W kolejnych wywołaniach do wyświetlenia pojedynczej faktury splitter "wędrował w prawo". Poprawiłem w konstruktorze MainForm: przesunąłem ustalenie rozmiaru okna i położenia 
+splittera bliżej końca kodu tej procedury, w miejscu gdzie dla oglądania pojedynczej faktury lista faktur jest już ukryta (błąd wynikał z ustalenia położenia splittera przed 
+ukryciem listy faktur)
+
+Szczegóły:
+W trybie wyświetlania pojedynczej faktury zmiana szablonu kończyła się komunikatem przeglądarki "url nie istnieje". Poprawiłem w procedurze listInvoices_SelectedIndexChanged()
+stary warunek, przerywający działanie procedury przed wypełnieniem paneli gdy na liście nie ma wybranych elementów na nowy, który wykorzystuje funkcję CurrentInvoice() 
+
+2023-12-09
+wersja programu: 1.2.5
+
+Zmienione moduły:
+SerializableSettings
+Szczegóły: dodałem pola reversiblePDF, noHTML, reversibleHTML, wczytywane z atrybutu noPDF@reversible, elementu nHTML i jego atrybutu @reversible z pliku Config.xml
+
+MainForm:
+Dodałem przyciski btnFlipHTML, btnFlipPDF, które ukrywają/odsłaniają odpowiednią panel. Ich widocznością sterują flagi SerializabelSettings.reversibleHTML/PDF. Dodałem także
+obsługę trybu pracy z ukrytą panelą HTML (noHTML).
+Dodałem podpowiedzi do kontrolek (elementy CtrlTooltip.<nazwaKontrolki> z pliku Labels.xml)
+Dodałem przyciski [Zapisz], [Skopiuj do schowka]
+
+2023-12-23
+wersja programu: 1.2.6
+
+Dodana pierwsza opcja: browserUI (specjalna, aby łatwiej mi było porównywac z PDF spool file Toyoty)
+
+Zmienione moduły:
+MainForm: dodałem pola browserAccKeys i browserContextMenu, do włączania/wyłączania tych funkcji. Powiązane z opcją browserUI
+Program.cs: dodana obsługa browserUI (w VisualSettings).
+
+2024-01-03
+wersja programu: 1.2.7
+Zmieniłem miejsce zapisywania ustawień UI użytkownika do pliku %appdata%\InvoiceViewer\UserSettings.xml. 
+Ten plik zawiera oddzielny element <UI> dla każdego pliku konfiguracyjnego, z którym był wywołany program.
+Opcja "reset" powoduje teraz użycie domyślnych ustawień z pliku konfiguracyjnego programu (domyślnie: read-only, wspólny dla wszystkich użytkowników).
+
+Zmienone  moduły:
+Program.cs: wydzieliłem ustalanie ścieżki do danych usera w pomocniczą funkcje statyczną UserDataPath()
+MainForm.cs: przy inicjalizacji obiektów WebView wykorzystuję funckcję Program.UserDataPath()
+SerializableSettings.cs: dodałem logikę obsługi pliku z konfiguracją (teraz read-only) i pliku z ustawieniami użytkownika (read-write)
+
+2024-01-07
+wersja programu: 1.2.8
+a) Dodana obsługa wielojęzykowego wariantu arkusza transformacji (język wizualizacji zależy od kodu kraju Nabywcy faktury)
+b) Wyłączyłem usuwanie plików HTML z folderu docelowego, gdy program jest wywoływany dla pojedynczego pliku (bo denerwowało mnie usuwanie plików z testowania XSL)
+
+Zmienione moduły:
+Program.cs, a): Klasa Layout, b): procedura CreateInvoicesList() 
+
+2024-01-10
+wersja programu: 1.3.0
+Dodanie przycisku [Send], otwierającego wiadomość MS Outlook (z wizualizacją faktury w pliku załącznika)
+Wprowadzenie wizualizacji faktur w PDF: wariant do przetwarzania wsadowego grupy plików (opcja toPDF), oraz przy przyciskach [Save] [Copy] [Send]
+
+Zmienione moduły: wszystkie.
+
+2024-01-11
+Dodanie do pliku konfiguracji elementu <Logo>, na alternatywne logo w miejsce loga KSeF.
+Zmienine moduły: Program.cs
+
+2024-01-12
+Dodanie możliwości edycji pól z kwotami (parsowanie liczb zapisanych w HTML na format FA(2)). W pliku konfiguracji poprzedzaj pola liczbowe znakiem "#", np. #P_13_1.
+Zmienione moduły: Invoice.cs
+
+2025-08-07
+wersja programu: 1.3.1
+Poprawienie logiki sprawdzania (i tworzenia, gdy nie istnieją), folderów:
+- na pliki ze stanem komponentu WebView2 (%LocalAppdata%\InvoiceViewer)
+- na pliki robocze (faktur), wskazany w pliku konfiguracji.
+
+Zmienione moduły: MainForm.cs, Program.cs
+
+2025-08-17
+wersja programu 1.3.2
+- Dodano pomocniczą klasę StepfileLogger, służącą do raportowania "krok po kroku" zadań wsadowych. (Współpracuje z klasą StepwiseBatch w kodzie VBA programu Connector).
+- W związku z obsługą raportowania "krok po kroku" dodano do linii poleceń programu argument "sid" (session identifier),
+- Z tego samego powodu w pliku konfiguracji dodano element config/stepfiles, ze ścieżką na tymczasowe foldery z plikami raportującymi kroki.
+- Dodano możliwość przekazania w parametrze toPDF nazwy pliku z listą faktur do przetworzenia.
+- Dodano do pliku konfiguracji element config/filesEncode, z symbolem enkodowania stosowanym w plikach wejściowych (toPDF) i wyjściowych (logi StepfileLogger). To nazwa strony kodowej (np. "windows-1250"). Jeżeli nie ma wpisu filesEncode w pliku konfiguracji, jest przyjęte enkodowanie "utf-8"
+
+Zmienione moduły: MainForm.cs, Program.cs
+Dodane: StepfileLogger.cs
+
+2025-09-13
+wersja programu 1.3.3
+- Dodano dwa parametry: srcDir i dstDir, na ścieżkę źródłowa i docelową, towarzyszące parametrowi toPDF. UWAGA: gdy kończą się slashem "\",
+  wpisz w parametrach podwójny slash "\\", bo inaczej wyrażenie \" zostanie odczytane jako polecenie literalnego potraktowania znaku " 
+  (tzn. nie jako ograniczenia wartości argumentu). Zazwyczaj prowadzi to do "doklejenia" do srcDir wyrażenia z dstDir.
+
+Zmienione moduły: Program.cs
+
+2026-01-03: 
+wersja programu 1.3.4
+- Dodane dwa parametry: localUserDataFolder i userSettingsFolder za pomocą których można przekierować wewnętrzne dane zapisywane przez program z %AppData% 
+w inne miejsce. (Może być przydatne dla zadań wsadowych uruchamianych na jakimś użytkowniku serwisowym). Można je dopisać w "delcie" Connector.xml, w 
+parametrze Incoming:Visualizer:Args, np: <Args>{Visualizer:Args} localUserDataFolder "..\..\..\Data\Connector\Shared"</Args> 
+
+Zmienione moduły: Program.cs
+
+2026-01-05:
+wersja programu 1.3.5
+- Dodany parametr HtmlToPdfCmd, pozwalający wskazać zamiast domyslnego WebView2 jakiś program zewnętrzny, który na podstawie pliku *.html tworzy plik *.pdf.
+Wartość parametru to ścieżka do programu i argumenty, rozdzielone średnikiem:
+HtmlToPdfCmd "<ścieżka do programu *.exe (może zawierać spacje)>[;[stałe argumenty] ['*html*'] ['*pdf*']]"
+Miejsca na ścieżki do plików: źródłowego ('*html*') i docelowego ('*pdf*') są opcjonalne - program dodaje sam, gdy stwierdzi, że nie podano ich w tekście 
+oryginalnego argumentu. Apostrofy są przed wywołaniem programu zamieniane na cudzysłowy.
+Na przykład:
+	htmlToPdfCmd "C:\Program Files (x86)\wkhtmltox\bin\wkhtmltopdf.exe"
+
+	zostanie najpierw rozwinięte w 
+	"C:\Program Files (x86)\wkhtmltox\bin\wkhtmltopdf.exe" "*html*" "*pdf*"
+
+	po czym w miejsce *html* i *pdf* będzie podstawiana pełna ścieżka do pliku *.html, tylko raz z rozszerzeiem *.html, i drugi raz z rozszerzeniem *.pdf
+- Jeżeli xml zawiera element <DodatkowaWalidacja>, a komunikat o błędzie zawiera frazę "'DodatkowaWalidacja'", to wyświetlany jest tekst z dodatkowej walidacji
+- Zmieniłem kolor nieaktywnego podświetlenia faktury na ciemniejszy (kontrolka korzysta z ustawień stylu Windows, nie można tego zmienic wprost. 
+  Mogłem za to wybrać inny styl niż domyślny - wybrałem Windows Explorer ("Explorer").
+- dodatkowa, opcjonalna ścieżka w pliku konfiguracyjnym o nazwie <StampedDir>. To folder z plikami PDF faktur "ostemplowanych" odpowiednimi kodami QR. Jeżeli jest ustawiona,
+  a program znajdzie w niej plik aktualnej faktury, to zamiast generować nowy PDF, wykorzysta do eksportu (przyciski btnCopy, btnSave, btnSend) istniejący "ostemplowany" plik.
+
+
+Zmienione moduły: Invoice.cs, Program.cs (dodana procedura ConvertToPdf()), MainForm,cs (Dodane zdarzenie MainForm_Load, ze zmianą stylu listy faktur)
+
+2026-01-23
+wersja programu 1.3.6
+- Poprawione błędne indeksowanie elementów listy (przy usuwaniu porównywałem jej licznik z liczbą .. pozycji w menu kontekstowym! I odświeżałem tez to menu, a nie listę!)
+Zmieniony moduł: MainForm.cs
+
+2026-02-12
+wersja programu 1.3.7
+- zmiana architektury przetwarzania wsadowego: wprowadzenie przestrzeni nazw Html2Pdf, w której zostały umieszczone klasy związane z przetwarzaniem bez udziału okna programu.
+Przetwarzanie wsadowe wykorzysta teraz wkhtmltopdf.exe, o ile znajdzie go w folderze z bnariami programu (tym samym, co InvocieViewer.exe). (Komponent WebView2 nie działał 
+w trybie wsadowym w kontekście użytkownika SYSTEM - czyli gdy zadanie było uruchamiane z harmonogramu bez zalogowanego użytkownika).
+Do sekcji Export w pliku konfiguracyjnym można teraz dodać opcjonalną podsekcję CLI, zmieniająca domyślne ustawienia programu (por. Config.xml).
+
+2026-04-18
+wersja programu: 1.3.8
+- przesunięcie w Program.Main miejsca odświeżenia folderów i wywołania z argumentem transform (obsługa argumentu transform była wywoływana przed odczytaniem argumentów dla 
+arkusza transformacji i przed sprawdzeniem, czy istnieją foldery robocze)
+- wprowadzenie dodatkowej opcji (wartości argumentu options): line-break
+- modyfikacja Program.XmlToHtml(): teraz zapisuje rezultat do stringu, i ten string jest dopiero zapisywany do pliku *.html. (Wcześniej transformował resultat bezpośrednio do pliku XHTML)
+Jeżeli przekazano opcję line-breaks - zamienia wszystkie wystąpienia CRLF w elemencie <body> na znaczniki <br/>
+- modyfikacja Invoice.SetField: jeżeli w rezultacie edycji wystąpił <br> (tag wstawiany automatycznie przez WebView2 przy dodaniu nowej linii) - to zmień go na \r\n
+
+Zmieniony moduł: Program.cs, Invoice.cs
+
+2026-05-07
+wersja programu: 1.3.9
+Poprawienie funkcji program.ExportToHtml(), tak aby ProceedExport() także uwzględniało opcję "line-break" z argumentów wywołania programu.
+
+Zmieniony moduł: Program.cs
