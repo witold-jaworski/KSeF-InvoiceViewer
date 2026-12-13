@@ -34,15 +34,16 @@ szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `Te
 
 ## Zasady
 
-- **Nagłówek MPL-2.0** na początku każdego nowego pliku źródłowego (`*.cs`, nasze `*.xslt`, `*.xml`
-  programu). Pomijaj pliki auto-generowane (`Properties\*.Designer.cs`) i materiały MF (`TestData\XSLT\MF`, `TestData\XSD`).
+- **Nagłówek MPL-2.0** na początku każdego pliku `*.cs` (także nowego). Pomijaj pliki auto-generowane
+  (`Properties\*.Designer.cs`). **Nie** dodawaj go do `*.xml` ani `*.xslt` – użytkownicy mogą je swobodnie zmieniać.
   ```
   // This Source Code Form is subject to the terms of the Mozilla Public
   // License, v. 2.0. If a copy of the MPL was not distributed with this
   // file, You can obtain one at https://mozilla.org/MPL/2.0/.
   // Copyright (c) 2023-2026 Witold Jaworski
   ```
-  W XML/XSLT ten sam tekst jako `<!-- ... -->` zaraz po deklaracji `<?xml ...?>`. Zachowuj BOM i CRLF plików.
+  Zachowuj BOM i CRLF plików.
+- `TestData\XSLT\Custom\IV*.xslt` to tylko kopia – arkusz jest rozwijany w osobnym projekcie; nie modyfikuj go tutaj bez prośby.
 - Komentarze w kodzie po polsku; teksty UI tylko przez `Labels.xml` (oba języki).
 - Zmiana funkcjonalna → wpis w `InvoiceViewer\Spis zmian.txt` (data, wersja, zmienione moduły, szczegóły)
   + podniesienie `AssemblyVersion`/`AssemblyFileVersion`.
