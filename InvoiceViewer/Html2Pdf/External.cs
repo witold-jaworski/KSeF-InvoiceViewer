@@ -17,7 +17,7 @@ namespace InvoiceViewer.Html2Pdf
 	internal class External : ExProcessor
 	{
 		private readonly string _exePath; //ścieżka do programu wykonalnego
-		private readonly string _args; //szablon linii argumentów (elementy zmienne w "[* ... *]"
+		private readonly string _args; //szablon linii argumentów (elementy zmienne w "[* ... *]")
 		//Tworzy procesor na podstawie argumentu z linii poleceń InvoiceViewer
 		//Argumenty:
 		//	htmlToPdfCmd: "ścieżka do programu[;opcjonalne, stałe argumenty]"

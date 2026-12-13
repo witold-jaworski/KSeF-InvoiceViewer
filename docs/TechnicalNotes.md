@@ -140,7 +140,12 @@ Przy `toPDF` program wybiera metodę konwersji (`Html2Pdf.Converter`):
 
 WebView2 nie działa w sesji bez zalogowanego użytkownika (konto SYSTEM, harmonogram zadań –
 `Program.runningAsSystemUser`, `SessionId == 0`). W takim środowisku użyj wkhtmltopdf lub `htmlToPdfCmd`.
-Komunikaty błędów w tej sesji trafiają na standardowe wyjście zamiast do `MessageBox`.
+W trybie wsadowym (`toPDF`, `transform`) oraz w sesji bez użytkownika program **nie wyświetla żadnych okien dialogowych**
+(mogłyby zawiesić skrypt uruchomiony z harmonogramu). Błąd, który przerywa działanie (np. konfiguracja, argumenty,
+arkusz XSLT, inicjalizacja WebView2, nieprzechwycony wyjątek), jest zgłaszany na standardowe wyjście, do pliku
+`_InvoiceViewer.fail` w folderze raportów „krok po kroku” (gdy podano `sid`) i kodem wyjścia **1**
+(`Program.FatalErrorExitCode`). Błędy pojedynczych faktur trafiają tylko do ich plików `*.fail` – kod wyjścia pozostaje 0.
+`transform`: kod wyjścia 1, gdy nie udało się utworzyć pliku HTML.
 
 `WkHtmlToPdf` uruchamia proces z przekierowanym tylko wejściem – **nie przekierowuj** stdout/stderr
 (bo przy `--log-level info` program „zacina się” co kilka plików). Zawieszenie zewnętrznego konwertera wykrywane jest po

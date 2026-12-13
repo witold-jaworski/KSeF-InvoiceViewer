@@ -244,6 +244,12 @@ Tryb wsadowy (toPDF):
   PDF co najwyżej Export/CLI/Timeout/IdleSeconds. wkhtmltopdf: program czeka na kompletny plik, a nie tylko na jego pojawienie się.
 - kodowanie listy @plik i raportów "krok po kroku": element konfiguracji <stepfilesEncode> (dla zgodności akceptowana jest też nazwa <filesEncode>, opisana dotąd w instrukcji)
 - brak elementu <stepfiles> w konfiguracji oznacza po prostu brak raportów (dotąd błąd)
+- tryb wsadowy (toPDF, transform) nigdy nie wyświetla okien dialogowych (dotąd błąd konfiguracji, argumentów itp. pokazywał MessageBox, jeżeli program nie działał
+  w sesji bez użytkownika - co mogło zawiesić skrypt uruchomiony z harmonogramu). Błąd, który przerywa działanie, trafia na standardowe wyjście, do pliku
+  _InvoiceViewer.fail w folderze raportów (gdy podano sid) i ustawia kod wyjścia programu = 1. UWAGA: dotąd program zawsze kończył się kodem 0.
+  Błędy pojedynczych faktur (pliki *.fail) nie zmieniają kodu wyjścia. transform: kod wyjścia 1, gdy nie udało się utworzyć pliku HTML.
+- wyjątki nieprzechwycone w obsłudze zdarzeń okna (np. nieudana inicjalizacja WebView2) i w innych wątkach: w trybie wsadowym raport błędu i zamknięcie programu
+  (dotąd standardowe okno WinForms "nieobsługiwany wyjątek", które w trybie wsadowym zawieszało program). W trybie interaktywnym - bez zmian.
 
 Argumenty wywołania:
 - czytelny komunikat (pl/en) dla argumentu bez wartości i dla argumentu podanego dwa razy. UWAGA: dotąd ostatni argument bez wartości był po cichu ignorowany - teraz program się nie uruchomi.

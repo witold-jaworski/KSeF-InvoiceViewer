@@ -59,6 +59,17 @@ namespace InvoiceViewer
 			Application.SetCompatibleTextRenderingDefault(false);
 
 			Args progArgs = new Args(args); //inicjalizacja słownika argumentów programu
+
+			//Tryb wsadowy (toPDF, transform): program nie może wyświetlić żadnego okna dialogowego, bo mógłby "zawisnąć"
+			//(np. uruchomiony ze skryptu przez harmonogram zadań). Ustal to przed czymkolwiek, co może zgłosić błąd:
+			IsBatch = progArgs.ContainsKey("toPDF") || progArgs.ContainsKey("transform");
+			if (progArgs.ContainsKey("sid")) batchSessionId = progArgs["sid"];
+
+			//Wyjątki nieprzechwycone w obsłudze zdarzeń okna (np. inicjalizacja WebView2) i w innych wątkach.
+			//(Domyślnie WinForms wyświetla wtedy własne okno dialogowe - w trybie wsadowym zastępujemy je raportem błędu)
+			Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+			Application.ThreadException += OnThreadException;
+			AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
 									   //Ustawienia:
 			SerializableSettings serializedSettings = null;
 			//Domyślne ustawienia okna:
@@ -213,7 +224,9 @@ namespace InvoiceViewer
 				//Czy wywołano dla stworzenia wersji HTML pojedynczego pliku? (to taki tryb "wsadowy")
 				if (progArgs.ContainsKey("transform"))
 				{
-					CreateInvoicesList(Path.GetFileNameWithoutExtension(progArgs["transform"]) + ".*"); //stwórz wskazany plik
+					//stwórz wskazany plik. Gdy się nie udało (brak pliku, błąd XML lub transformacji) - kod wyjścia programu sygnalizuje błąd:
+					if (CreateInvoicesList(Path.GetFileNameWithoutExtension(progArgs["transform"]) + ".*", isBatch: true).Count == 0)
+						Environment.ExitCode = FatalErrorExitCode;
 					return; //i koniec działania!
 				}
 
@@ -248,16 +261,72 @@ namespace InvoiceViewer
 			}
 			catch (Exception ex)
 			{
-				var title = labels == null ? "Runtime error" : Label("Exception.RuntimeError.Caption");
+				ReportFatalError(ex);
+			}
+		}
 
-				if (runningAsSystemUser) //W trybie wsadowym daj szansę "złapać" komunikat w standard output:
+		//true, gdy program działa w trybie wsadowym (argument toPDF lub transform): nie wolno wtedy wyświetlać okien dialogowych
+		public static bool IsBatch { get; private set; } = false;
+		private static string batchSessionId = null; //wartość argumentu sid (o ile podano)
+
+		//Kod wyjścia programu w przypadku błędu, który uniemożliwił przetwarzanie (w trybie wsadowym)
+		//(błędy pojedynczych faktur są raportowane w plikach *.fail i nie zmieniają kodu wyjścia - pozostaje 0)
+		public const int FatalErrorExitCode = 1;
+
+		//Zgłasza błąd, który przerywa działanie programu.
+		//W trybie interaktywnym: okno z komunikatem. W trybie wsadowym (lub w sesji bez użytkownika): bez żadnego okna -
+		//komunikat na standardowe wyjście, do pliku "_InvoiceViewer.fail" w folderze raportów "krok po kroku" (o ile podano sid),
+		//oraz kod wyjścia programu = FatalErrorExitCode.
+		//Argumenty:
+		//	ex:	zgłoszony wyjątek
+		public static void ReportFatalError(Exception ex)
+		{
+			string title = "Runtime error";
+			try { if (labels != null) title = Label("Exception.RuntimeError.Caption"); } catch (Exception) { }
+
+			if (IsBatch || runningAsSystemUser)
+			{
+				Environment.ExitCode = FatalErrorExitCode;
+				Console.WriteLine($"{title}\n{ex.Message}");
+				try
 				{
-					Console.WriteLine($"{title}\n{ex.Message}");
+					//Błąd mógł wystąpić zanim program utworzył loggera (ale już po wczytaniu konfiguracji):
+					if (batchLogger == null && batchSessionId != null && config != null) CreateBatchLogger(batchSessionId);
+					batchLogger?.LogFailure("_InvoiceViewer", $"{title}:\n{ex.Message}");
 				}
-				else
+				catch (Exception) { } //nie da się zapisać raportu - pozostaje standardowe wyjście i kod wyjścia
+			}
+			else
+			{
+				MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+			}
+		}
+
+		//Wyjątek nieprzechwycony w obsłudze zdarzenia okna programu (także w metodach "async void", np. inicjalizacji WebView2)
+		private static void OnThreadException(object sender, System.Threading.ThreadExceptionEventArgs e)
+		{
+			if (IsBatch || runningAsSystemUser)
+			{
+				ReportFatalError(e.Exception);
+				Application.Exit(); //zamknij okno (i program) zamiast czekać w nieskończoność
+			}
+			else //tryb interaktywny: tak, jak dotąd - standardowe okno WinForms z przyciskami [Kontynuuj] i [Zakończ]
+			{
+				using (var dlg = new ThreadExceptionDialog(e.Exception))
 				{
-					MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+					if (dlg.ShowDialog() == DialogResult.Abort) Application.Exit();
 				}
+			}
+		}
+
+		//Wyjątek nieprzechwycony w innym wątku: program i tak zostanie zakończony przez system.
+		//W trybie wsadowym zgłoś błąd i zakończ program od razu - zanim system wyświetli okno raportowania błędów
+		private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
+		{
+			if (IsBatch || runningAsSystemUser)
+			{
+				ReportFatalError(e.ExceptionObject as Exception ?? new Exception(Convert.ToString(e.ExceptionObject)));
+				Environment.Exit(FatalErrorExitCode);
 			}
 		}
 
