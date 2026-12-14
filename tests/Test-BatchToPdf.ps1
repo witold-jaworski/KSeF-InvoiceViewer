@@ -23,8 +23,9 @@
     Wyniki trafiają do folderu z parametru UseRepository: pliki PDF (i HTML) do podfolderu batch_results\, raporty do logs\<sid>\
     (sid = test-yyyyMMdd-HHmmss, dla toHtml: test-yyyyMMdd-HHmmss-html). Przed testem skrypt usuwa z tych podfolderów
     wyniki poprzednich przebiegów.
-    Ustawienia użytkownika i dane WebView2 program zapisuje w folderze tymczasowym (argumenty userSettingsFolder
-    i localUserDataFolder), a nie w profilu użytkownika.
+    Ustawienia użytkownika (UserSettings.xml) program zapisuje w folderze tymczasowym (argument userSettingsFolder), aby nie
+    zależały od nich wyniki testu. Dane WebView2 - w domyślnym folderze (%LocalAppData%\InvoiceViewer), wspólnym ze zwykłymi
+    uruchomieniami programu. Folder tymczasowy (%TEMP%\InvoiceViewer.test-...) skrypt zawsze usuwa po teście.
 
     Konwerter HTML -> PDF wybiera program (por. Html2Pdf\Converter.cs):
       -HtmlToPdfCmd podany          -> zewnętrzny program (np. Html2Pdf.exe),
@@ -50,7 +51,7 @@
     Maksymalny czas działania programu (domyślnie 300 s). Po jego przekroczeniu program jest zamykany, a test - nieudany.
 
 .PARAMETER KeepOutput
-    Nie usuwaj przed testem wyników poprzednich przebiegów (z batch_results\ i logs\) ani - po teście - folderu tymczasowego.
+    Nie usuwaj przed testem wyników poprzednich przebiegów (z batch_results\ i logs\).
 
 .EXAMPLE
     .\tests\Test-BatchToPdf.ps1
@@ -112,10 +113,21 @@ if (-not $KeepOutput) {
     }
 }
 
-# Folder tymczasowy: kopia konfiguracji (z <stepfiles> = nasz folder logs\), ustawienia użytkownika, dane WebView2.
+# Folder tymczasowy: kopia konfiguracji (z <stepfiles> = nasz folder logs\) i ustawienia użytkownika.
 # Ścieżki względne w konfiguracji program liczy od swojego folderu, więc w kopii pozostają poprawne.
+# (Danych WebView2 tu nie umieszczamy: zostawałoby po każdym przebiegu kilkadziesiąt MB, a procesy msedgewebview2.exe
+# blokują ten folder jeszcze przez chwilę po zakończeniu programu)
 $work = Join-Path ([IO.Path]::GetTempPath()) "InvoiceViewer.$sid"
-New-Item -ItemType Directory -Force (Join-Path $work "user"), (Join-Path $work "webview2") | Out-Null
+New-Item -ItemType Directory -Force (Join-Path $work "user") | Out-Null
+
+# Usuwa folder tymczasowy; gdy coś go jeszcze blokuje - ponawia próbę przez kilka sekund, a na koniec ostrzega
+function Remove-WorkFolder {
+    for ($i = 0; $i -lt 20 -and (Test-Path $work); $i++) {
+        try { Remove-Item $work -Recurse -Force -ErrorAction Stop }
+        catch { Start-Sleep -Milliseconds 500 }
+    }
+    if (Test-Path $work) { Write-Warning "Nie udało się usunąć folderu tymczasowego $work" }
+}
 $cfg = New-Object Xml.XmlDocument
 $cfg.PreserveWhitespace = $true
 $cfg.Load($config)
@@ -135,7 +147,7 @@ function Invoke-Batch([string]$verb, [string]$runSid) {
     New-Item -ItemType Directory -Force $steps | Out-Null
 
     $arguments = @("mode", "viewer", "config", $workConfig, "sid", $runSid, "srcDir", "$xmls\", "dstDir", "$dst\",
-                   "userSettingsFolder", (Join-Path $work "user"), "localUserDataFolder", (Join-Path $work "webview2"))
+                   "userSettingsFolder", (Join-Path $work "user"))
     if ($HtmlToPdfCmd -and $verb -eq "toPDF") { $arguments += @("htmlToPdfCmd", $HtmlToPdfCmd) }
     $arguments += @($verb, "*")
     $quoted = ($arguments | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }) -join " "
@@ -193,19 +205,19 @@ Write-Host "Faktury:   $($expectedOk.Count + $expectedFail.Count) plików *.xml 
 Write-Host "Wyniki:    $dst"
 
 $errors = New-Object Collections.Generic.List[string]
-$errors.AddRange((Invoke-Batch "toPDF" $sid))
-if ($WithHtml) {
-    # Drugi przebieg do tego samego folderu: toHtml usuwa tam tylko poprzednie pliki *.html, więc pliki PDF pozostają
-    $errors.AddRange((Invoke-Batch "toHtml" "$sid-html"))
-    foreach ($name in $expectedOk) {
-        if (-not (Test-Path (Join-Path $dst "$name.pdf"))) { $errors.Add("toHtml: usunięty plik $name.pdf (z przebiegu toPDF)") }
+try {
+    $errors.AddRange((Invoke-Batch "toPDF" $sid))
+    if ($WithHtml) {
+        # Drugi przebieg do tego samego folderu: toHtml usuwa tam tylko poprzednie pliki *.html, więc pliki PDF pozostają
+        $errors.AddRange((Invoke-Batch "toHtml" "$sid-html"))
+        foreach ($name in $expectedOk) {
+            if (-not (Test-Path (Join-Path $dst "$name.pdf"))) { $errors.Add("toHtml: usunięty plik $name.pdf (z przebiegu toPDF)") }
+        }
     }
-}
-$after = (Get-ChildItem $xmls -File | ForEach-Object { "$($_.Name)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join "`n"
-if ($after -ne $snapshot) { $errors.Add("Program zmienił zawartość folderu źródłowego $xmls") }
-
-if (-not $KeepOutput) {
-    Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+    $after = (Get-ChildItem $xmls -File | ForEach-Object { "$($_.Name)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join "`n"
+    if ($after -ne $snapshot) { $errors.Add("Program zmienił zawartość folderu źródłowego $xmls") }
+} finally {
+    Remove-WorkFolder   # także wtedy, gdy test został przerwany (Ctrl+C) lub wystąpił nieoczekiwany błąd
 }
 
 if ($errors.Count -eq 0) {

@@ -281,7 +281,8 @@ Konfiguracja i inne:
 - TestData\invoices: pliki przypadków szczególnych trybu wsadowego (xmls\Wielkie_litery.XML, xmls\Uszkodzony.xml, xmls\CZYTAJ.txt - z ich opisem, pdfs\Wielkie_litery.pdf)
 - tests\Test-BatchToPdf.ps1: czyta faktury bezpośrednio z TestData\invoices\xmls (i sprawdza, czy pozostały bez zmian), wyniki zapisuje w <UseRepository>\batch_results\
   i <UseRepository>\logs\ (domyślnie: TestData\invoices), usuwając przedtem wyniki poprzedniego przebiegu (chyba że podano -KeepOutput);
-  -WithHtml: drugi przebieg z argumentem toHtml; sprawdzany jest także kod wyjścia programu (ma być 0)
+  -WithHtml: drugi przebieg z argumentem toHtml; sprawdzany jest także kod wyjścia programu (ma być 0). Dane WebView2 - w domyślnym folderze
+  (%LocalAppData%\InvoiceViewer, dotąd w folderze tymczasowym, który przez to nie dawał się usunąć); folder tymczasowy jest zawsze usuwany po teście
 
 Zmienione moduły: Program.cs, MainForm.cs, Invoice.cs, SerializableSettings.cs, Html2Pdf\Converter.cs, Html2Pdf\ExProcessor.cs, Html2Pdf\External.cs, Html2Pdf\WkHtmlToPdf.cs,
 Html2Pdf\HtmlOnly.cs (nowy), Labels.xml, Config.xml, InvoiceViewer.csproj, packages.config
