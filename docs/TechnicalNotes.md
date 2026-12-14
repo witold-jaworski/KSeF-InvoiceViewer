@@ -24,14 +24,14 @@ Projekt `InvoiceViewer` (WinForms, .NET Framework 4.8, `WinExe`). Główne klasy
 
 |  Klasa  |   Plik   | Do czego służy |
 |----|----|----|
-| `Program` | `Program.cs` | `Main()`: analiza argumentów (`Program.Args` – słownik par klucz/wartość), wczytanie `Labels.xml` i pliku konfiguracji, kompilacja arkuszy XSLT (`Program.Layout`), wybór trybu pracy. Zawiera też statyczną „bibliotekę” procedur: `XmlToHtml()`, `XmlToHtmlString()`, `ExportToHtml()`, `FullPath()`, `UserDataPath()`, `Label()`, `Cnf()`… |
+| `Program` | `Program.cs` | `Main()`: analiza argumentów (`Program.Args` – słownik par klucz/wartość), wczytanie `Labels.xml` i pliku konfiguracji, kompilacja arkuszy XSLT (`Program.Layout`), wybór trybu pracy. Zawiera też pomocnicze statyczne metody, wykorzystywane przez inne klasy: `XmlToHtml()`, `XmlToHtmlString()`, `ExportToHtml()`, `FullPath()`, `UserDataPath()`, `Label()`, `Cnf()`… |
 | `Program.Layout` | `Program.cs` | Skompilowany arkusz transformacji (`XslCompiledTransform`). Dla arkusza wielojęzycznego przechowuje słownik wariantów wg kodu kraju nabywcy (klucz `"*"` = domyślny). |
 | `VisualSettings` | `Program.cs` | Struktura z flagami wyglądu okna (lista widoczna, edycja włączona, `browserUI`, `printToPDF`…), ustalana na podstawie argumentów. |
 | `MainForm` | `MainForm.cs` | Okno główne: lista faktur (`ListView`), dwa panele `WebView2` (PDF po lewej, HTML po prawej), pasek poleceń, menu kontekstowe listy, edycja, eksport (zapis, schowek, Outlook), druk do PDF przez `CoreWebView2.PrintToPdfAsync()`. |
 | `Invoice` | `Invoice.cs` | Pojedynczy dokument – dziedziczy po `ListViewItem`. Wczytuje XML, wyznacza status z rozszerzenia (`*.xml`, `*.invld`, `*.err`), tworzy plik HTML przy pierwszym odczycie (`UrlHTML()`), obsługuje edycję (`Edit()`, `SetField()`, `Verify()`, `ApplyEdits()`, `CancelEdits()`) i zmianę statusu (`ToNormal()`, `ToInvld()`, `ToError()`). |
 | `SerializableSettings` | `SerializableSettings.cs` | Ustawienia z pliku konfiguracji (read-only, wspólne dla wszystkich) + stan UI użytkownika (read-write, `%AppData%\InvoiceViewer\UserSettings.xml`, osobny element `<UI>` dla każdego użytego pliku konfiguracji). Przekłada sekcję `<Export>` na ustawienia druku WebView2 (`PdfApplyPrintSettings()`) i argumenty wkhtmltopdf (`WkHtmlToPdfPrintSettings()`). |
 | `Html2Pdf.Converter` | `Html2Pdf\Converter.cs` | Wsadowa konwersja HTML→PDF bez okna programu. Dobiera „procesor” (`ExProcessor`). |
-| `Html2Pdf.ExProcessor` | `Html2Pdf\ExProcessor.cs` | Abstrakcyjna klasa bazowa procesorów; raportuje wynik do `StepfileLogger`. Implementacje: `WkHtmlToPdf`, `External`, `None`. |
+| `Html2Pdf.ExProcessor` | `Html2Pdf\ExProcessor.cs` | Abstrakcyjna klasa bazowa procesorów; raportuje wynik do `StepfileLogger`. Implementacje: `WkHtmlToPdf`, `External`, `HtmlOnly` (argument `toHtml`: wynikiem jest sam plik HTML), `None` (tylko zgłasza błąd dla każdego pliku). |
 | `StepfileLogger` | `StepfileLogger.cs` | Raportowanie „krok po kroku” postępu zadania wsadowego (pliki w folderze `<stepfiles>`). Współpracuje z klasą `StepwiseBatch` w kodzie VBA programu Connector. |
 | `AboutBox` | `AboutBox.cs` | Okno „O programie” – dane pobiera z atrybutów zestawu (`Properties\AssemblyInfo.cs`). |
 
@@ -73,7 +73,12 @@ Pliki `*.err` nie są edytowalne – użytkownik może je zmienić na `*.invld` 
 ## Argumenty wywołania
 
 Argumenty występują w parach `klucz wartość`; kolejność par nie ma znaczenia. Wartości ze spacjami
-ujmij w cudzysłów. **Uwaga:** ścieżka kończąca się `\` przed zamykającym cudzysłowem musi mieć
+ujmij w cudzysłów. 
+>[!IMPORTANT]
+>Wszystkie ścieżki względne w argumentach programu są względem katalogu, w którym znajduje się `InvoiceViewer.exe` (a nie względem bieżącej ścieżki wywołującego).
+
+>[!NOTE] 
+>Ścieżka kończąca się `\` przed zamykającym cudzysłowem musi mieć
 podwójny ukośnik (`"C:\Dane\\"`) – inaczej `\"` zostanie potraktowane jako literalny cudzysłów.
 
 | Argument | Opis |
@@ -95,21 +100,28 @@ podwójny ukośnik (`"C:\Dane\\"`) – inaczej `\"` zostanie potraktowane jako l
 | `localUserDataFolder "path"` | Folder danych WebView2 (domyślnie `%LocalAppData%`; program tworzy w nim `InvoiceViewer\`). |
 | `userSettingsFolder "path"` | Folder stanu UI (domyślnie `%AppData%`; program tworzy w nim `InvoiceViewer\`). |
 
-Przykłady:
+Przykłady (uruchamiane w folderze programu, np. `InvoiceViewer\bin\Debug`):
 
 ```
 :: tryb interaktywny (z edycją)
 InvoiceViewer.exe mode editor config "..\..\Config.xml" options "line-breaks"
 
+:: tryb wsadowy (natywna konwersja za pomocą ukrytego okna z WebView2)
+InvoiceViewer.exe mode viewer config "..\..\Config.xml" options "line-breaks" srcDir "..\..\..\tests\data\xmls\\" dstDir "..\..\..\tests\data\batch_results\\" toPDF *
+
 :: tryb wsadowy z zewnętrznym konwerterem
-InvoiceViewer.exe mode viewer config "..\..\Config.xml" options "line-breaks" srcDir "C:\Faktury\Xml\\" dstDir "C:\Faktury\Pdf\\" toPDF * htmlToPdfCmd "C:\Program Files\wkhtmltox\bin\wkhtmltopdf.exe"
+InvoiceViewer.exe mode viewer config "..\..\Config.xml" options "line-breaks" srcDir "..\..\..\tests\data\xmls\\" dstDir "..\..\..\tests\data\batch_results\\" toPDF * htmlToPdfCmd "C:\Program Files\wkhtmltox\bin\wkhtmltopdf.exe"
 ```
 
 Nowe argumenty obsługuj w `Program.Main()`; nowe opcje – w `switch` dla `options`.
 
 ## Plik konfiguracji (Config.xml)
 
-Przykład z komentarzami: `InvoiceViewer\Config.xml`. Główne elementy (wszystkie w `<config>`):
+Przykład z komentarzami: `InvoiceViewer\Config.xml`.  
+>[!NOTE]
+>Wszystkie ścieżki względne w pliku konfiguracji są względem katalogu, w którym znajduje się `InvoiceViewer.exe` (a nie względem pliku konfiguracji).
+
+Główne elementy (wszystkie z kontenera `<config>`):
 
 | Element | Opis |
 |---|---|
@@ -152,7 +164,8 @@ arkusz XSLT, inicjalizacja WebView2, nieprzechwycony wyjątek), jest zgłaszany 
 (`Program.FatalErrorExitCode`). Błędy pojedynczych faktur trafiają tylko do ich plików `*.fail` – kod wyjścia pozostaje 0.
 `transform`: kod wyjścia 1, gdy nie udało się utworzyć pliku HTML.
 
-`WkHtmlToPdf` uruchamia proces z przekierowanym tylko wejściem – **nie przekierowuj** stdout/stderr
+>[!WARNING]
+>`WkHtmlToPdf` uruchamia proces z przekierowanym tylko wejściem – **nie przekierowuj** stdout/stderr
 (bo przy `--log-level info` program „zacina się” co kilka plików). Zawieszenie zewnętrznego konwertera wykrywane jest po
 `IdleSeconds` bez aktywności.
 
