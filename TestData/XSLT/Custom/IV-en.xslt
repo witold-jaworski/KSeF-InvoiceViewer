@@ -6,15 +6,16 @@
 	
 	<xsl:param name="mniejszy-PDF" select="0"/>  <!-- WYCOFANY.  (Gdy = 1, upraszczał ustawienia czcionek, by zmniejszyć rozmiar pliku PDF generowanego przez WebView2) -->	
 	<xsl:param name="miejsce-na-QR" select="0"/> <!-- Opcjonalny. Ustaw na wysokość (w punktach), jezeli w nagłowku wynikowego PDF ma powstać dodatkowa przestrzeń na obraz z kodem QR -->	
+	<xsl:param name="label-za-QR" select="0"/> <!-- Opcjonalny. 1, jeżeli po prawej stronie nagłówka powiększonego na kod QR (gdy miejsce-na-QR większe od 0) należy umieścić etykietę "Wprowadzono do KSeF". -->	
 	<xsl:param name="bez-skryptu" select="0"/> <!-- Opcjonalny. Ustaw na 1, jeżeli ma być wygenerowany HTML bez skryptu -->	
-	<xsl:param name="opisy-na-dole" select="0"/> <!-- Opcjonalny. 1, jeżeli sekcja "Dodatkowe informacje" ma się pojawić pod podsumowaniem stawek VAT -->	
+	<xsl:param name="opisy-na-dole" select="1"/> <!-- Opcjonalny. 1, jeżeli sekcja "Dodatkowe informacje" ma się pojawić pod podsumowaniem stawek VAT -->	
 	<xsl:param name="numer-KSeF"/>		<!-- Opcjonalny. tym parametrem program wywołujący może przekazać numer KSeF, przypisany do faktury -->	
 	<xsl:param name="schema-krajow" select="'slownik/KodyKrajow.xsd'"/> <!-- plik ze schemą (spisem) dopuszczalnych kodów krajów - np. KodyKrajow_v10-0E.xsd. Program używa nazw krajów z elementów xsd:documentation -->
 	<xsl:param name="plik-logo" select="'images/logo.html'"/> <!-- plik z logo KSeF (SVG enkodowany w Base64), 23kB  -->
 	  
 	<xsl:decimal-format name="PL" decimal-separator="," grouping-separator=" "/> 
 	
-	<xsl:variable name="wersja">1.31</xsl:variable> <!-- numer wersji tego arkusza XSLT -->
+	<xsl:variable name="wersja">1.36</xsl:variable> <!-- numer wersji tego arkusza XSLT -->
 	
 	<!-- 	Szablon tworzący plik HTML o układzie zbliżonym do układu pliku wizualizacji HTML tworzonych przez Aplikację Podatnika (określaną dalej jako "AP")	-->
 	<!--                											Autor: ZigZak Witold Jaworski     		                                                    -->
@@ -104,7 +105,7 @@
 							w wynikowym HTML ten nagłówek jest traktowany jako element obejmujący wszystkie pozostałe sekcje.
 							Na wszelki wypadek dodałem także klasę can-break do sekcji tworzonej dla bloku danych załącznika (szablon dla "tns:BlokDanych")		
 		(2025-11-18) WJ:	wersja 1.23	poprawki:
-							- stały tekst "Kurs waluty wspólny dla wszytkich wierszy faktury" został ujęty w <xsl:text></xsl:text>, aby został przetłumaczony
+							- stały tekst "Kurs waluty wspólny dla wszystkich wierszy faktury" został ujęty w <xsl:text></xsl:text>, aby został przetłumaczony
 							- poprawiony efekt czarnego tła faktury po włączeniu edycji na komputerze z ciemnym motywem (przypisałem "na twardo" elementowi <body> białe tło - por. początek sekcji styli)
 		(2026-01-18) WJ:	wersja 1.24:
 							1. Poprawki, głównie uzgodnienie części szczegółów z wizualizacją AP:
@@ -143,6 +144,25 @@
 							  (To konwencja niezgodna z kwotą rabatu w pozycjach, dlatego zmieniłem tylko znak w zapisie z "0-tns:P_15" na "0+ts:P_15". W razie czego łatwo "odkręcić")
 		(2026-04-15) WJ:	wersja 1.31:
 							- poprawka wyświetlania numeru EORI. Do tej pory był taki, jak w KSeF 1.x - przechowywał tylko 5 osytatnich cyfr po NIP-ie, a teraz - całość 
+		(2026-05-11) DM:	wersja 1.32:	
+							- poprawka literówki w tekście "Kurs waluty wspólny dla wszytkich wierszy faktury"
+		(2026-05-23) WJ:	wersja 1.33
+							drobne poprawki w celu większej zgodności z prezentacją z AP:
+							- etykieta "Jedn." na "Miara" (FaWiersz, ZamowienieWiersz)
+							- dodanie symbolu waluty do informacji o jej kursie w sekcji "Szczegóły"
+		(2026-07-02) WJ:	wersja 1.34
+							- przestawienie domyślnej wartości parametru: dodatkowy opis teraz pod pozycjami
+							- zmiana proporcji podziału tabelki DodatkowyOpis na 25% - klucz, reszta - informacja (wprowadzona dodatkowa klasa CSS ".width-25")
+							- poprawiona "edytowalność" pola z opisem płatności (gdy płatność jest "inna" - tzn. podana tekstem, a nie kodem).
+		(2026-10-15) WJ:	wersja 1.35:
+							- poprawiona wartość parametru podstawiającego słowo 'Zapłacono' - aby zostało uwzględnione w przekładzie.
+							- wprowadzenie stylu less-important (jasnoszary) i zastosowanie dla negatywnych flag JST i GV (aby ewentualny US się nie czepiał)
+		(2026-12-10) WJ:	wersja 1.36:
+							- poprawiona szerokość nazwy w tabeli pozycji zamówienia (ni miała klasy width-rem)
+							- poszerzona kolumna (pozycje faktury) z datą dostawy (zmiana klasy z width-II na width-III)
+							- centrowanie kolumn Miara, Stawka podatku i Stan Przed w Pozycjach i pozycjach Zamówienia.
+							- dodany w nagłówku tekst "Wizualizacja faktury zarejestrowanej w KSeF" i sterujący parametr label-za-QR.
+							  (Ten tekst jest dodawany tylko wtedy, gdy miejsce-na-QR jest niezerowe)
 	 -->
 	
 	<xsl:template match="/">
@@ -236,6 +256,9 @@
             .section-data .label-data-info--value{font-family:"Segoe UI" ;font-weight:400;font-size:.562rem;overflow-wrap:break-word;word-wrap:break-word;hyphens:auto;white-space:normal;}
             .section-data .label-data-info--value2{font-family:"Segoe UI" ;font-weight:400;font-size:.75rem;overflow-wrap:break-word;hyphens:auto;white-space:normal;}
             .section-data .label-data-info--italic{font-family:"Segoe UI" ;font-weight:400;font-size:.562rem;font-style:italic;}
+            .section-data .less-important {color:#C0C0C0;} /* informacje dopisane dla zgodności z wizualizacją AP ("aby US się nie czepiał") nanoszę mniej widocznym kolorem */
+            .section-data .less-important .label-data-info--name {font-weight:normal;}
+
             .line-basic{width:100%;margin-top:.9rem;margin-bottom:.5rem;float:left;border:none;height:1px;background-color:#bababa;}
             .table-basic{margin-top:.5rem;border-collapse:collapse;border-spacing:0;table-layout:fixed;width:100%;}
             .table-basic__blank_row{height:1.1rem !important;background-color:#fff;}
@@ -256,9 +279,10 @@
             /* szerokości, przypisywane kolumnom pozycji i zamówień (por. szablony "Pozycje" i "Zamowienia"*/
             .width-I{width: 3%; }
             .width-II{width: 5%; }
-        	.width-III{width: 7%; }
-        	.width-IV{width: 8%;}
+        	.width-III{width: 8%; }
+        	.width-IV{width: 9%;}
         	.width-rem{width: 35%;} /* używaj tego pola dla kolumny zajmującej najszerszą część tabeli (nazwę) */
+        	.width-25{width: 25%;} /* uzywany w Dodatkowy Opis*/
         	
         	.can-break {page-break-inside:auto;} /* w niektórych sekcjach należy dopuścić podział stron. */
         	
@@ -271,6 +295,8 @@
 			.smaller40 {font-size:40% !important;}
 			/* dodatkowe modyfikatory "disclaimera" w nagłówku */
 			.disclaimer{color:crimson; font-style:italic;}
+			/* dodatkowe modyfikatory tekstu "Wizaulizacja faktury zarejestrowanej w KSeF" w nagłówku */
+			.in-ksef-statement{color:gray; font-style:italic; padding-top:20pt;}			
 			/* wykluczenie zawijania dat: */
 			span.datetime {white-space: nowrap;}
 		
@@ -384,7 +410,7 @@
 	</xsl:template>
 	
 	<xsl:template match="tns:Fa" mode="Naglowek">
-		<div class="main-header">
+	<div class="main-header">
 	        <div class="ksef-title-wrapper">
 	        	<xsl:if test="$miejsce-na-QR != 0">
 					<xsl:attribute name="style"><xsl:value-of select="concat('height: ', $miejsce-na-QR, 'pt;')"/></xsl:attribute>
@@ -400,7 +426,10 @@
 				</xsl:if>
 	        </div>	
        		<div class="header-info-wrapper">
-                    <div class="header-info">
+			<xsl:if test="$miejsce-na-QR != 0">
+				<xsl:attribute name="style"><xsl:value-of select="concat('height: ', $miejsce-na-QR, 'pt;')"/></xsl:attribute>
+			</xsl:if>
+			<div class="header-info">
                     
 	                    <xsl:apply-templates select="tns:P_2" mode="Item">
 							<xsl:with-param name="value"><xsl:text>Invoice number</xsl:text></xsl:with-param>							    	
@@ -420,7 +449,7 @@
 										<xsl:when test="tns:RodzajFaktury = 'KOR'">
 						                  <xsl:choose>
 						                    <xsl:when test="tns:OkresFaKorygowanej">
-						                      <xsl:text>Bonus note</xsl:text>
+						                      <xsl:text>Corrective (discount) invoice</xsl:text>
 						                    </xsl:when>
 						                    <xsl:otherwise>
 						                      <xsl:text>Corrective invoice</xsl:text>
@@ -431,7 +460,7 @@
 											<xsl:text>Prepayment invoice</xsl:text>
 										</xsl:when>
 										<xsl:when test="tns:RodzajFaktury = 'ROZ'">
-											<xsl:text>Billing invoice</xsl:text>		
+											<xsl:text>Settlement invoice</xsl:text>		
 										</xsl:when>
 										<xsl:when test="tns:RodzajFaktury = 'UPR'">
 											<xsl:text>Simplified invoice</xsl:text>		
@@ -440,7 +469,7 @@
 											<xsl:text>Correction of prepayment invoice</xsl:text>		
 										</xsl:when>
 										<xsl:when test="tns:RodzajFaktury = 'KOR_ROZ'">
-											<xsl:text>Correction of billing invoice</xsl:text>		
+											<xsl:text>Correction of settlement invoice</xsl:text>		
 										</xsl:when>
 									</xsl:choose>
 							</xsl:with-param>	                    
@@ -463,9 +492,14 @@
 								<xsl:with-param name="value" select="$numer-KSeF"/>	    	
 			    			</xsl:apply-templates>						
 						</xsl:if>
-                    </div>
-            </div>			
-		</div> 	
+
+			</div>
+			<!-- this text is in header-info-wrapper -->
+			<xsl:if test="$miejsce-na-QR != 0 and $label-za-QR = 1">
+				<span class="section-data__header section-data__header--h1 in-ksef-statement"><xsl:text>Visualization of the KSeF-registered invoice</xsl:text></span>
+			</xsl:if>		    
+		</div>			
+	</div> 	
 	</xsl:template>
 	
 	<xsl:template match="tns:Fa[starts-with(tns:RodzajFaktury,'KOR')]" mode="Korekta">
@@ -488,13 +522,13 @@
 						<xsl:with-param name="value">
 	                    	<xsl:choose>
 								<xsl:when test="tns:TypKorekty = '1'">
-									<xsl:text>Effective on the corrected invoice receipt date</xsl:text>
+									<xsl:text>Effective on the corrected invoice booking date</xsl:text>
 								</xsl:when>
 								<xsl:when test="tns:TypKorekty = '2'">
-									<xsl:text>Effective on the corrected invoice date</xsl:text>
+									<xsl:text>Effective on the corrective invoice issue date</xsl:text>
 								</xsl:when>
 								<xsl:when test="tns:TypKorekty = '3'">
-									<xsl:text>Effective on a differeny date than the corrected invoice date</xsl:text>
+									<xsl:text>Effective on a different date than the corrected invoice date</xsl:text>
 								</xsl:when>
 							</xsl:choose>
 						</xsl:with-param>	    	
@@ -502,7 +536,7 @@
 				    
 				    <!-- Poniższe dwa pola "*ZK" NIE występują w Aplikacji Podatnika: -->
 			   		<xsl:apply-templates select="tns:P_15ZK" mode="Item">
-						<xsl:with-param name="label" select="'Payment before this correction: '"/>
+						<xsl:with-param name="label" select="'Payment before correction: '"/>
 						<xsl:with-param name="format" select="'kwota'"/>
 						<xsl:with-param name="tooltip">W przypadku korekt faktur zaliczkowych, kwota zapłaty przed korektą. W przypadku korekt faktur, o których mowa w art. 106f ust. 3 ustawy, kwota pozostała do zapłaty przed korektą</xsl:with-param>	   
 			  		</xsl:apply-templates>
@@ -597,7 +631,7 @@
 			<xsl:call-template name="HR"/>
 	        <div class="section-data__wrapper-left"> 
 	        	<xsl:apply-templates select="tns:Podmiot1/@tag" mode="id"/> 
-				<span class="section-data__header section-data__header--h1"><xsl:text>From</xsl:text></span>
+				<span class="section-data__header section-data__header--h1"><xsl:text>Seller</xsl:text></span>
 				<xsl:apply-templates select="tns:Podmiot1/tns:NrEORI"/>				
 				<xsl:apply-templates select="tns:Podmiot1/tns:DaneIdentyfikacyjne" mode="Kontrahent"/>
 				<xsl:apply-templates select="tns:Podmiot1/tns:Adres" mode="Adres"/>
@@ -607,7 +641,7 @@
 				
 	        </div>
 	        <div class="section-data__wrapper-right"> <xsl:apply-templates select="tns:Podmiot2/@tag" mode="id"/>
-				<span class="section-data__header section-data__header--h1"><xsl:text>Bill To</xsl:text></span>
+				<span class="section-data__header section-data__header--h1"><xsl:text>Buyer</xsl:text></span>
 				<xsl:apply-templates select="tns:Podmiot2/tns:IDNabywcy" mode="Kontrahent"/>  <!-- na wypadek, gdyby Podmiot2 zawierał numer nie pasujący do żadnego IDNabywcy z sekcji Podmiot2K -->
 				<xsl:apply-templates select="tns:Podmiot2/tns:NrEORI"/>
 				<xsl:apply-templates select="tns:Podmiot2/tns:DaneIdentyfikacyjne" mode="Kontrahent"/>
@@ -699,7 +733,7 @@
 	<xsl:template match="tns:Podmiot1" mode="Korekta">
 		<div class="section-data">
 			<xsl:call-template name="HR"/>
-			<span class="section-data__header section-data__header--h1"><xsl:text>From</xsl:text></span> 
+			<span class="section-data__header section-data__header--h1"><xsl:text>Seller</xsl:text></span> 
 			<xsl:choose>
 				<xsl:when test="../tns:Fa/tns:Podmiot1K">
 					<div class="section-data">
@@ -744,7 +778,7 @@
 	<xsl:param name="Korygowany"/>
 		<div class="section-data">
 			<xsl:call-template name="HR"/>
-			<span class="section-data__header section-data__header--h1"><xsl:text>Bill To</xsl:text></span>
+			<span class="section-data__header section-data__header--h1"><xsl:text>Buyer</xsl:text></span>
 			<xsl:choose>
 				<xsl:when test="msxml:node-set($Korygowany)/*">
 					<div class="section-data">
@@ -790,7 +824,7 @@
 		<div class="section-data">  	<xsl:apply-templates select="@tag" mode="id"/> 	
 
 			<xsl:call-template name="HR"/>
-			<span class="section-data__header section-data__header--h1"><xsl:text>Authorized entity</xsl:text></span> 
+			<span class="section-data__header section-data__header--h1"><xsl:text>Authorised entity</xsl:text></span> 
 	 
 	        <div class="section-data__wrapper-left"> 
 				<xsl:apply-templates select="tns:RolaPU" mode="Kontrahent"/>
@@ -811,7 +845,7 @@
 		<div class="section-data">  	<xsl:apply-templates select="@tag" mode="id"/> 	
 
 <!-- 			<xsl:call-template name="HR"/> -->
-			<span class="section-data__header section-data__header--h1"><xsl:text>Speditor</xsl:text></span> 
+			<span class="section-data__header section-data__header--h1"><xsl:text>Carrier</xsl:text></span> 
 	 
 	        <div class="section-data__wrapper-left"> 
 				<xsl:apply-templates select="tns:DaneIdentyfikacyjne" mode="Kontrahent"/>
@@ -873,9 +907,9 @@
             	<xsl:choose>
 	            	<xsl:when test="local-name()='Adres'"><xsl:text>Address</xsl:text></xsl:when>
 	            	<xsl:when test="local-name()='AdresKoresp'"><xsl:text>Address for correspondence</xsl:text></xsl:when>
-	            	<xsl:when test="local-name()='WysylkaZ'"><xsl:text>Ship from</xsl:text></xsl:when>
-	            	<xsl:when test="local-name()='WysylkaDo'"><xsl:text>Ship to</xsl:text></xsl:when>
-	            	<xsl:when test="local-name()='AdresPrzewoznika'"><xsl:text>Speditor address</xsl:text></xsl:when>
+	            	<xsl:when test="local-name()='WysylkaZ'"><xsl:text>Shipment from</xsl:text></xsl:when>
+	            	<xsl:when test="local-name()='WysylkaDo'"><xsl:text>Shipment to</xsl:text></xsl:when>
+	            	<xsl:when test="local-name()='AdresPrzewoznika'"><xsl:text>Carrier address</xsl:text></xsl:when>
             	</xsl:choose>
             </span>
         </span>
@@ -929,7 +963,7 @@
 
 	<xsl:template match="tns:IDNabywcy" mode="Kontrahent">
 		<xsl:apply-templates select="." mode="Item">
-			<xsl:with-param name="label" select="'Buyer #: '"/>	   
+			<xsl:with-param name="label" select="'Buyer ID: '"/>	   
 			<xsl:with-param name="tooltip" select="'Unikalny klucz powiązania danych nabywcy na fakturach korygujących, w przypadku gdy dane nabywcy na fakturze korygującej zmieniły się w stosunku do danych na fakturze korygowanej'"/>
 			<xsl:with-param name="class" select="'label-data-info--vertical-space'"/>	<!-- Dodatkowa klasa, aby zapewnić odstęp w pionie od poprzedniej pozycji -->   
    		</xsl:apply-templates>
@@ -993,7 +1027,7 @@
 						<xsl:text>Recipient</xsl:text>
 					</xsl:when>
 					<xsl:when test="text() = '3'">
-						<xsl:text>Original seller</xsl:text>
+						<xsl:text>Original entity</xsl:text>
 					</xsl:when>
 					<xsl:when test="text() = '4'">
 						<xsl:text>Additional buyer</xsl:text>
@@ -1005,16 +1039,16 @@
 						<xsl:text>Payer</xsl:text>
 					</xsl:when>
 					<xsl:when test="text() = '7'">
-						<xsl:text>Local overnment - seller</xsl:text>
+						<xsl:text>Local government unit - issuer</xsl:text>
 					</xsl:when>
 					<xsl:when test="text() = '8'">
-						<xsl:text>Local government - buyer</xsl:text>
+						<xsl:text>Local government unit - recipient</xsl:text>
 					</xsl:when>
 					<xsl:when test="text() = '9'">
-						<xsl:text>VAT group member - seller</xsl:text>
+						<xsl:text>VAT group member - issuer</xsl:text>
 					</xsl:when>
 					<xsl:when test="text() = '10'">
-						<xsl:text>VAT group member - buyer</xsl:text>
+						<xsl:text>VAT group member - recipient</xsl:text>
 					</xsl:when>
 					<xsl:when test="text() = '11'">
 						<xsl:text>Employee</xsl:text>
@@ -1051,15 +1085,26 @@
 			<xsl:with-param name="value" select="' '"/>		
 			<xsl:with-param name="class" select="'label-data-info--vertical-space'"/>	<!-- Dodatkowa klasa, aby zapewnić odstęp w pionie od poprzedniej pozycji -->   
 	    </xsl:apply-templates>
+	    <!-- aby ewetualny US się nie czepiał -->
+	   	<xsl:apply-templates select="self::node()[.=2]" mode="Item">
+			<xsl:with-param name="label" select="'Buyer belongs to a VAT group:'"/>
+			<xsl:with-param name="value"><xsl:text>No</xsl:text></xsl:with-param>		
+			<xsl:with-param name="class" select="'label-data-info--vertical-space less-important'"/>	   
+	    </xsl:apply-templates>
 	</xsl:template>
 
    	<xsl:template match="tns:JST" mode="Kontrahent">  <!-- występuje tylko w Podmiocie 2 -->
 	    <xsl:apply-templates select="self::node()[.=1]" mode="Item">
-			<xsl:with-param name="label" select="'Invoice for a local administration subordinate unit'"/>
+			<xsl:with-param name="label" select="'Invoice for a local government subordinate unit'"/>
 			<xsl:with-param name="tooltip" select="'...której dane znajdują się w sekcji Podmiot inny'"/>	   	   
 			<xsl:with-param name="value" select="' '"/>		
-			<xsl:with-param name="class" select="'label-data-info--vertical-space'"/>	<!-- Dodatkowa klasa, aby zapewnić odstęp w pionie od poprzedniej pozycji -->   
 	    </xsl:apply-templates>
+	    <!-- aby ewetualny US się nie czepiał -->
+	    <xsl:apply-templates select="self::node()[.=2]" mode="Item">
+			<xsl:with-param name="label" select="'Buyer is a local government subordinate unit:'"/>
+			<xsl:with-param name="value"><xsl:text>No</xsl:text></xsl:with-param>		
+			<xsl:with-param name="class" select="'less-important'"/>	
+	    </xsl:apply-templates>	    
 	</xsl:template>
 	
 	<xsl:template match="tns:Fa" mode="Szczegoly">
@@ -1078,7 +1123,7 @@
 		   		</xsl:apply-templates>
 		   		
 		   		<xsl:apply-templates select="tns:OkresFaKorygowanej" mode="Item">
-					<xsl:with-param name="label" select="'Bonus period: '"/>	   
+					<xsl:with-param name="label" select="'Credited period: '"/>	   
 					<xsl:with-param name="class" select="'label-data-info--half'"/>
 		   		</xsl:apply-templates>		   		
 		   		
@@ -1114,9 +1159,17 @@
 			          <span class="label-data-info--name">Procedura One Stop Shop</span>
 			        </span>
 			    </xsl:if>
-			    
+		    
 			    <xsl:variable name="JednakoweKursyWalut"><xsl:apply-templates select="." mode="CzyJednakoweKursyWalut"/></xsl:variable>  	
 			    <xsl:if test="$JednakoweKursyWalut = 1 or tns:KursWalutyZ">
+			    	<!-- <xsl:if test="tns:KodWaluty[text()!='PLN']">  -->
+				        <span class="label-data-info label-data-info--half">
+		  					<xsl:apply-templates select="tns:KodWaluty" mode="Item">
+								<xsl:with-param name="label" select="'Currency:'"/>	   
+								<xsl:with-param name="base-class" select="''"/>
+					   		</xsl:apply-templates>			        
+					   	</span>
+			    	<!-- </xsl:if>  -->	
 			        <span class="label-data-info label-data-info--half">
 			          <span class="label-data-info--name"><xsl:text>All items on this invoice use the same currency rate</xsl:text></span>
 			        </span>			    	
@@ -1252,7 +1305,7 @@
 								<xsl:with-param name="class" select="'table-basic__header--medium-size table-basic__header--lp'"/>	 
 							</xsl:apply-templates> 
 		                	<!-- pozostałe dwie kolumny są stałe, więc nie stosuję szablonu -->
-		                    <th class="table-basic__header table-basic__header--medium-size"><xsl:text>Information type</xsl:text></th>
+		                    <th class="table-basic__header table-basic__header--medium-size width-25"><xsl:text>Information type</xsl:text></th>
 		                    <th class="table-basic__header table-basic__header--medium-size"><xsl:text>Contents</xsl:text></th>
 		                </tr>
 		            </thead>
@@ -1300,7 +1353,7 @@
 	            <xsl:when test="tns:OkresFaKorygowanej"> <!-- Korekta zbiorcza -->
 		          <div class="section-data">
 		          	<xsl:apply-templates select="tns:P_15" mode="Item">
-						<xsl:with-param name="label" select="'Total bonus: '"/>
+						<xsl:with-param name="label" select="'Total reduced amount: '"/>
 						<xsl:with-param name="class" select="'label-data-info--right'"/>
 						<xsl:with-param name="value"><xsl:call-template name="Formatuj"><xsl:with-param name="value" select="0+tns:P_15"/></xsl:call-template> <xsl:value-of select="tns:KodWaluty"/></xsl:with-param>	 			
 					</xsl:apply-templates>
@@ -1310,10 +1363,10 @@
 		              <span class="label-data-info--value">
 		                <xsl:choose>
 		                  <xsl:when test="tns:FaWiersz">
-		                    <xsl:text>Bonus applies to selected goods and services delivered during the specified period.</xsl:text>
+		                    <xsl:text>Reduction applies to selected goods and services delivered during the specified period.</xsl:text>
 		                  </xsl:when>
 		                  <xsl:otherwise>
-		                    <xsl:text>Bonus applies to all goods and services delivered during the specified period.</xsl:text>
+		                    <xsl:text>Reduction applies to all goods and services delivered during the specified period.</xsl:text>
 		                  </xsl:otherwise>
 		                </xsl:choose>
 		              </span>
@@ -1337,7 +1390,7 @@
 		            <thead>
 		                <tr>
 		                    	<xsl:apply-templates select="descendant::tns:NrWierszaFa[parent::tns:FaWiersz][1]" mode="TableRowHeader">
-									<xsl:with-param name="label" select="'Ord. #'"/>
+									<xsl:with-param name="label" select="'Pos.'"/>
 									<xsl:with-param name="class" select="'table-basic__header--lp'"/>	 
 								</xsl:apply-templates>
 
@@ -1347,7 +1400,7 @@
 								</xsl:apply-templates>
 		
 		                    	<xsl:apply-templates select="descendant::tns:P_7[parent::tns:FaWiersz][1]" mode="TableRowHeader">
-									<xsl:with-param name="label" select="'Item description'"/>
+									<xsl:with-param name="label" select="'Name of goods or service'"/>
 									<xsl:with-param name="class" select="'width-rem'"/>	 
 								</xsl:apply-templates>
 								
@@ -1375,7 +1428,7 @@
 		
 		                    	<xsl:apply-templates select="descendant::tns:P_8A[parent::tns:FaWiersz][1]" mode="TableRowHeader">
 									<xsl:with-param name="label" select="'UM'"/>
-									<xsl:with-param name="class" select="'width-I'"/>	 
+									<xsl:with-param name="class" select="'table-basic__cell--to-center width-I'"/>	
 								</xsl:apply-templates>
 
 							<xsl:if test="not(tns:OkresFaKorygowanej)">
@@ -1391,7 +1444,7 @@
 																							
 		                    	<xsl:apply-templates select="descendant::tns:P_12[parent::tns:FaWiersz][1]" mode="TableRowHeader">
 									<xsl:with-param name="label" select="'Tax rate'"/>
-									<xsl:with-param name="class" select="'width-II'"/>	 
+									<xsl:with-param name="class" select="'table-basic__cell--to-center width-II'"/>
 								</xsl:apply-templates>
 		
 		                    	<xsl:apply-templates select="descendant::tns:P_12_XII[parent::tns:FaWiersz][1]" mode="TableRowHeader">
@@ -1421,8 +1474,8 @@
 								</xsl:apply-templates>
 
 		                    	<xsl:apply-templates select="descendant::tns:P_6A[parent::tns:FaWiersz][1]" mode="TableRowHeader">
-									<xsl:with-param name="label" select="'Delivery date'"/>
-									<xsl:with-param name="class" select="'width-II'"/>	 
+									<xsl:with-param name="label" select="'Delivery/completion date'"/>
+									<xsl:with-param name="class" select="'width-III'"/>	 
 								</xsl:apply-templates>
 
 						<xsl:if test="$JednakoweKursyWalut = 0">
@@ -1464,7 +1517,7 @@
 
 		                    	<xsl:apply-templates select="descendant::tns:StanPrzed[parent::tns:FaWiersz][1]" mode="TableRowHeader">
 									<xsl:with-param name="label" select="'Before'"/>
-									<xsl:with-param name="class" select="'width-I'"/>	 
+									<xsl:with-param name="class" select="'table-basic__cell--to-center width-I'"/>	 
 								</xsl:apply-templates>								
 							</xsl:if>
 		                </tr>
@@ -1548,6 +1601,7 @@
         	</xsl:call-template>
         	<xsl:call-template name="TableRowCell">
         		<xsl:with-param name="node_name" select="'P_8A'"/>
+			<xsl:with-param name="class" select="'table-basic__cell--to-center'"/> <!-- wyrównanie do środka -->
         	</xsl:call-template>
         	<xsl:call-template name="TableRowCell">
         		<xsl:with-param name="node_name" select="'P_10'"/>
@@ -1571,6 +1625,7 @@
         				</xsl:otherwise>
         			</xsl:choose>
         		</xsl:with-param>  
+			<xsl:with-param name="class" select="'table-basic__cell--to-center'"/> <!-- wyrównanie do środka -->
         	</xsl:call-template>
 
         	<xsl:call-template name="TableRowCell">
@@ -1583,7 +1638,7 @@
         	<xsl:call-template name="TableRowCell">
         		<xsl:with-param name="node_name" select="'P_12_Zal_15'"/>
 				<xsl:with-param name="format" select="'Tak-Nie'"/>
-				<xsl:with-param name="class" select="'table-basic__cell--to-right'"/>
+				<xsl:with-param name="class" select="'table-basic__cell--to-center'"/>
         	</xsl:call-template>
 
         	<xsl:call-template name="TableRowCell">
@@ -1622,7 +1677,7 @@
         	<xsl:call-template name="TableRowCell">
         		<xsl:with-param name="node_name" select="'StanPrzed'"/>
 				<xsl:with-param name="format" select="'Tak-Nie'"/>
-				<xsl:with-param name="class" select="'table-basic__cell--to-right'"/> <!-- dla TWybór nie jest w szablonie ustawione domyślne wyrównanie do prawej -->
+				<xsl:with-param name="class" select="'table-basic__cell--to-center'"/> <!-- dla TWybór nie jest w szablonie ustawione domyślne wyrównanie do prawej -->
         	</xsl:call-template>
         </tr>
 	</xsl:template>	
@@ -1654,7 +1709,7 @@
 	            <thead>
 	                <tr>
 	                    	<xsl:apply-templates select="descendant::tns:NrWierszaZam[parent::tns:ZamowienieWiersz][1]" mode="TableRowHeader">
-								<xsl:with-param name="label" select="'Ord. #'"/>
+								<xsl:with-param name="label" select="'Pos.'"/>
 								<xsl:with-param name="class" select="'table-basic__header--lp'"/>	 
 							</xsl:apply-templates>
 							
@@ -1664,7 +1719,8 @@
 							</xsl:apply-templates>
 	
 	                    	<xsl:apply-templates select="descendant::tns:P_7Z[parent::tns:ZamowienieWiersz][1]" mode="TableRowHeader">
-								<xsl:with-param name="label" select="'Item description'"/>
+								<xsl:with-param name="label" select="'Name of goods or service'"/>
+								<xsl:with-param name="class" select="'width-rem'"/>	 
 							</xsl:apply-templates>
 								
 							<xsl:apply-templates select="descendant::tns:IndeksZ[parent::tns:ZamowienieWiersz][1]" mode="TableRowHeader">
@@ -1684,12 +1740,12 @@
 	
 	                    	<xsl:apply-templates select="descendant::tns:P_8AZ[parent::tns:ZamowienieWiersz][1]" mode="TableRowHeader">
 								<xsl:with-param name="label" select="'UM'"/>
-								<xsl:with-param name="class" select="'width-I'"/>	 
+								<xsl:with-param name="class" select="'table-basic__cell--to-center width-I'"/>	 
 							</xsl:apply-templates>
 	
 	                    	<xsl:apply-templates select="descendant::tns:P_12Z[parent::tns:ZamowienieWiersz][1]" mode="TableRowHeader">
 								<xsl:with-param name="label" select="'Tax rate'"/>
-								<xsl:with-param name="class" select="'width-II'"/>	 
+								<xsl:with-param name="class" select="'table-basic__cell--to-center width-II'"/>	 
 							</xsl:apply-templates>
 	
 	                    	<xsl:apply-templates select="descendant::tns:P_12Z_XII[parent::tns:ZamowienieWiersz][1]" mode="TableRowHeader">
@@ -1749,7 +1805,7 @@
 
 	                    	<xsl:apply-templates select="descendant::tns:StanPrzedZ[parent::tns:ZamowienieWiersz][1]" mode="TableRowHeader">
 								<xsl:with-param name="label" select="'Before'"/>
-								<xsl:with-param name="class" select="'width-I'"/>	 
+								<xsl:with-param name="class" select="'table-basic__cell--to-center width-I'"/>	 
 							</xsl:apply-templates>
 	                </tr>
 	            </thead>
@@ -1809,12 +1865,14 @@
         	</xsl:call-template>
         	<xsl:call-template name="TableRowCell">
         		<xsl:with-param name="node_name" select="'P_8AZ'"/>
+				<xsl:with-param name="class" select="'table-basic__cell--to-center'"/> <!-- wyrównanie do środka -->
         	</xsl:call-template>
         	<xsl:call-template name="TableRowCell">
         		<xsl:with-param name="node_name" select="'P_12Z'"/>
         		<xsl:with-param name="value"> 
         			<xsl:call-template name="SymbolPodatku"><xsl:with-param name="value" select="tns:P_12Z"/></xsl:call-template>
         		</xsl:with-param>  
+				<xsl:with-param name="class" select="'table-basic__cell--to-center'"/> <!-- wyrównanie do środka -->
         	</xsl:call-template>
         	<xsl:call-template name="TableRowCell">
         		<xsl:with-param name="node_name" select="'P_12Z_XII'"/>
@@ -1850,7 +1908,7 @@
         	<xsl:call-template name="TableRowCell">
         		<xsl:with-param name="node_name" select="'StanPrzedZ'"/>
 				<xsl:with-param name="format" select="'Tak-Nie'"/>
-				<xsl:with-param name="class" select="'table-basic__cell--to-right'"/> <!-- dla TWybór nie jest w szablonie ustawione domyślne wyrównanie do prawej -->
+				<xsl:with-param name="class" select="'table-basic__cell--to-center'"/> <!-- dla TWybór nie jest w szablonie ustawione domyślne wyrównanie do środka -->
         	</xsl:call-template>
         </tr>
 	</xsl:template>	
@@ -1866,7 +1924,7 @@
 	            <thead>
 	                <tr>
 	                    	<xsl:apply-templates select="." mode="TableRowHeader">
-								<xsl:with-param name="label" select="'Ord. #'"/>
+								<xsl:with-param name="label" select="'Pos.'"/>
 								<xsl:with-param name="class" select="'table-basic__header--lp'"/>	 
 							</xsl:apply-templates>
 	
@@ -1924,13 +1982,13 @@
 
 	            	<xsl:apply-templates select="." mode="Podatek">
 	            		<xsl:with-param name="netto_name" select="'P_13_6_1'"/>
-	            		<xsl:with-param name="label" select="'0% (local)'"/>
+	            		<xsl:with-param name="label" select="'0% (PL local)'"/>
 		        		<xsl:with-param name="tooltip">Pola wypełniane w przypadku wystąpienia na fakturze sprzedaży objętej stawką 0% z wyłączeniem wewnątrzwspólnotowej dostawy towarów i eksportu.</xsl:with-param>
 	            	</xsl:apply-templates>
 
 	            	<xsl:apply-templates select="." mode="Podatek">
 	            		<xsl:with-param name="netto_name" select="'P_13_6_2'"/>
-	            		<xsl:with-param name="label" select="'0% (intra-community sales)'"/>
+	            		<xsl:with-param name="label" select="'0% (intra-Community sales)'"/>
 		        		<xsl:with-param name="tooltip">Pola wypełniane w przypadku wystąpienia na fakturze sprzedaży objętej stawką 0% w przypadku wewnątrzwspólnotowej dostawy towarów</xsl:with-param>
 	            	</xsl:apply-templates>
 
@@ -1960,7 +2018,7 @@
 
 	            	<xsl:apply-templates select="." mode="Podatek">
 	            		<xsl:with-param name="netto_name" select="'P_13_10'"/>
-	            		<xsl:with-param name="label" select="'reverse charge (local)'"/>
+	            		<xsl:with-param name="label" select="'reverse charge (PL)'"/>
 		        		<xsl:with-param name="tooltip">Pola wypełniane w przypadku wystąpienia na fakturze sprzedaży w procedurze odwrotnego obciążenia, dla której podatnikiem jest nabywca zgodnie z art. 17 ust. 1 pkt 7 i 8 ustawy oraz innych przypadków odwrotnego obciążenia występujących w obrocie krajowym.</xsl:with-param>
 	            	</xsl:apply-templates>
 
@@ -2057,7 +2115,7 @@
 	  <xsl:if test="not(sum(*[starts-with(local-name(),'P_')]) = 10 and */tns:P_19N = 1 and */tns:P_22N = 1 and */tns:P_PMarzyN = 1)"> <!-- jeśli Adnotacje są niepuste -->
 		<div class="section-data">	<xsl:apply-templates select="@tag" mode="id"/>
 		    <xsl:call-template name="HR"/>
-		    <span class="section-data__header section-data__header--h1"><xsl:text>Annotations</xsl:text></span>
+		    <span class="section-data__header section-data__header--h1"><xsl:text>Notes</xsl:text></span>
 		    <div class="section-data__divide-lr">
 				<xsl:if test="tns:Zwolnienie/tns:P_19">
 		            <div class="label-data-info label-data-info--half">  <xsl:apply-templates select="tns:Zwolnienie/@tag" mode="id"/> 
@@ -2077,7 +2135,7 @@
 			           		<xsl:when test="tns:Zwolnienie/tns:P_19B">    
 			                    <div class="label-data-info--inline"> 
 			                        <span class="label-data-info--name"><xsl:text>Tax exemption base:</xsl:text></span>
-			                        <span class="label-data-info--value"><xsl:text>Directive 2006/112/WE that exempts from the tax deliveries of such goods or services</xsl:text></span>
+			                        <span class="label-data-info--value"><xsl:text>Directive 2006/112/EC that exempts such a supply of goods or services from tax</xsl:text></span>
 			                    </div><br/>
 								<xsl:apply-templates select="tns:Zwolnienie/tns:P_19B" mode="P_19">
 									<xsl:with-param name="label" select="'Provision of the directive: '"/>
@@ -2118,7 +2176,7 @@
 		   		</xsl:apply-templates>
 		   				
 		  		<xsl:apply-templates select="tns:P_23[text()=1]" mode="Item">
-					<xsl:with-param name="label" select="'Simplified tripartite procedure'"/>
+					<xsl:with-param name="label" select="'Simplified procedure (Art. 141 of 2006/112/EC)'"/>
 					<xsl:with-param name="tooltip" select="'Faktura wystawiana w procedurze uproszczonej przez drugiego w kolejności podatnika, o którym mowa w art. 135 ust. 1 pkt 4 lit. b i c oraz ust. 2, zawierającej adnotację, o której mowa w art. 136 ust. 1 pkt 1 i stwierdzenie, o którym mowa w art. 136 ust. 1 pkt 2 ustawy'"/>	   	   
 					<xsl:with-param name="value" select="' '"/>	   
 					<xsl:with-param name="class" select="'label-data-info--half'"/>
@@ -2260,7 +2318,7 @@
 				</span><br/>				
 			</xsl:when>
 			<xsl:when test="local-name()='P_22BNR'">
-				<span><xsl:text>registration nb.: </xsl:text></span> 
+				<span><xsl:text>registration no.: </xsl:text></span> 
 				<span> <xsl:apply-templates select="@tag" mode="id"><xsl:with-param name="editable" select="true()"/></xsl:apply-templates>
 						<xsl:value-of select="."/>
 				</span><br/>				
@@ -2344,14 +2402,14 @@
 	    <div class="section-data section-data--margin-top">
 	    	<!-- Na fakturze pojawią się alternatywnie: "DoRozliczenia" lub "DoZaplaty" -->
 			<xsl:apply-templates select="tns:DoRozliczenia" mode="Item">
-					<xsl:with-param name="label" select="'Credit total: '"/>
+					<xsl:with-param name="label" select="'To be settled: '"/>
 					<xsl:with-param name="class" select="'label-data-info--right'"/>
 					<xsl:with-param name="class_suffix" select="'2'"/>
 					<xsl:with-param name="value"><xsl:call-template name="Formatuj"><xsl:with-param name="value" select="tns:DoRozliczenia"/></xsl:call-template> <xsl:value-of select="//tns:KodWaluty"/></xsl:with-param>	 			
 			</xsl:apply-templates>		    
 
 			<xsl:apply-templates select="tns:DoZaplaty" mode="Item">
-					<xsl:with-param name="label" select="'Due total: '"/>
+					<xsl:with-param name="label" select="'Amount due: '"/>
 					<xsl:with-param name="class" select="'label-data-info--right'"/>
 					<xsl:with-param name="class_suffix" select="'2'"/>
 					<xsl:with-param name="value"><xsl:call-template name="Formatuj"><xsl:with-param name="value" select="tns:DoZaplaty"/></xsl:call-template> <xsl:value-of select="//tns:KodWaluty"/></xsl:with-param>	 			
@@ -2431,20 +2489,27 @@
 
 			<xsl:apply-templates select="tns:Zaplacono" mode="Item">
 					<xsl:with-param name="label" select="'Payment details: '"/>
-					<xsl:with-param name="value" select="'Zapłacono'"/>	 			
+					<xsl:with-param name="value"><xsl:text>PAID</xsl:text></xsl:with-param>	 			
 			</xsl:apply-templates>
 
-			<xsl:apply-templates select="tns:FormaPlatnosci|tns:OpisPlatnosci" mode="Item">
-					<xsl:with-param name="label" select="'Payment method: '"/>
-					<xsl:with-param name="value">
-						<xsl:call-template name="FormaPlatnosci">
-							<xsl:with-param name="platnoscInna" select="tns:PlatnoscInna"/>
-							<xsl:with-param name="opisPlatnosci" select="tns:OpisPlatnosci"/>
-							<xsl:with-param name="formaPlatnosci" select="tns:FormaPlatnosci"/>
-						</xsl:call-template>
-					</xsl:with-param>
-			</xsl:apply-templates>
-								
+			<xsl:choose>
+				<xsl:when test="tns:PlatnoscInna = 1">
+					<xsl:apply-templates select="tns:OpisPlatnosci" mode="Item"> <!-- pole edytowalne -->
+							<xsl:with-param name="label" select="'Payment method: '"/>
+					</xsl:apply-templates>			
+				</xsl:when>
+				<xsl:otherwise>
+					<xsl:apply-templates select="tns:FormaPlatnosci" mode="Item"> <!-- pole nieedytowalne (bo wartość ze słownika) -->
+							<xsl:with-param name="label" select="'Payment method: '"/>
+							<xsl:with-param name="value">
+								<xsl:call-template name="FormaPlatnosci"> 
+									<xsl:with-param name="formaPlatnosci" select="tns:FormaPlatnosci"/>
+								</xsl:call-template>
+							</xsl:with-param>
+					</xsl:apply-templates>			
+				</xsl:otherwise>
+			</xsl:choose>
+										
 			<xsl:apply-templates select="tns:ZnacznikZaplatyCzesciowej" mode="Item">
 					<xsl:with-param name="label" select="'Payment details: '"/>
 					<xsl:with-param name="value">
@@ -2556,16 +2621,23 @@
 				<xsl:with-param name="format" select="'kwota'"/>
 			</xsl:call-template>
 			<xsl:if test="$column3">
-				<xsl:call-template name="TableRowCell">
-					<xsl:with-param name="node_name" select="'KwotaZaplatyCzesciowej'"/> <!-- musiałem tu podac jakiś element, który na pewno istnieje -->
-					<xsl:with-param name="value">
-							<xsl:call-template name="FormaPlatnosci">
-								<xsl:with-param name="platnoscInna" select="tns:PlatnoscInna"/>
-								<xsl:with-param name="opisPlatnosci" select="tns:OpisPlatnosci"/>
-								<xsl:with-param name="formaPlatnosci" select="tns:FormaPlatnosci"/>
-							</xsl:call-template><xsl:call-template name="NBSP"/>	<!-- dodaje nbsp;, aby powstała komórka w tabeli -->			
-					</xsl:with-param>
-				</xsl:call-template>			
+				<xsl:choose>
+					<xsl:when test="tns:PlatnoscInna = 1">
+						<xsl:call-template name="TableRowCell"> <!-- pole edytowalne -->
+							<xsl:with-param name="node_name" select="'OpisPlatnosci'"/> 
+						</xsl:call-template>			
+					</xsl:when>
+					<xsl:otherwise>
+						<xsl:call-template name="TableRowCell"> <!-- pole nieedytowalne (bo wartość ze słownika) -->
+							<xsl:with-param name="node_name" select="'KwotaZaplatyCzesciowej'"/> <!-- musiałem tu podac jakiś element, który na pewno istnieje -->
+							<xsl:with-param name="value">
+									<xsl:call-template name="FormaPlatnosci">
+										<xsl:with-param name="formaPlatnosci" select="tns:FormaPlatnosci"/>
+									</xsl:call-template><xsl:call-template name="NBSP"/>	<!-- dodaje nbsp;, aby powstała komórka w tabeli -->			
+							</xsl:with-param>
+						</xsl:call-template>				
+					</xsl:otherwise>
+				</xsl:choose>		
 			</xsl:if>
 		</tr>
 	</xsl:template>
@@ -2704,17 +2776,17 @@
 	</xsl:template>
 	
 	<xsl:template match="tns:Umowy" mode="Block">
-       <span class="section-data__header section-data__header--table"><xsl:text>Agreement</xsl:text></span>
+       <span class="section-data__header section-data__header--table"><xsl:text>Contract</xsl:text></span>
 
        <table class="table-basic table-basic--wide">
            <thead>
                <tr>
                	   <xsl:apply-templates select="../descendant::tns:DataUmowy[parent::tns:Umowy][1]" mode="TableRowHeader">
-								<xsl:with-param name="label" select="'Agreement date'"/>
+								<xsl:with-param name="label" select="'Contract date'"/>
 								<xsl:with-param name="class" select="'table-basic__header'"/>	 
 				   </xsl:apply-templates> 
                	   <xsl:apply-templates select="../descendant::tns:NrUmowy[parent::tns:Umowy][1]" mode="TableRowHeader">
-								<xsl:with-param name="label" select="'Agreement number'"/>
+								<xsl:with-param name="label" select="'Contract number'"/>
 								<xsl:with-param name="class" select="'table-basic__header'"/>	 
 				   </xsl:apply-templates>                
                    <!--  <th class="table-basic__header"><xsl:text>Data umowy</xsl:text></th>
@@ -2820,10 +2892,10 @@
 	<xsl:template match="tns:WalutaUmowna">
 		<div class="section-data">
 			<xsl:apply-templates select="." mode="Item">
-					<xsl:with-param name="label" select="'Agreed currency: '"/>
+					<xsl:with-param name="label" select="'Contractual currency: '"/>
 			</xsl:apply-templates>	    
 			<xsl:apply-templates select="../tns:KursUmowny" mode="Item">
-					<xsl:with-param name="label" select="'Agreed exchange rate: '"/>
+					<xsl:with-param name="label" select="'Contractual rate: '"/>
 					<xsl:with-param name="format" select="'kwota'"/>
 			</xsl:apply-templates>	    
 	    </div>	 
@@ -2832,7 +2904,7 @@
 	<xsl:template match="tns:Transport">
 		<div class="section-data"><xsl:apply-templates select="@tag" mode="id"/>
 			<xsl:call-template name="HR"/>		
-		    <span class="section-data__header section-data__header--h1"><xsl:text>Delivery </xsl:text></span>
+		    <span class="section-data__header section-data__header--h1"><xsl:text>Transport </xsl:text></span>
 		    <div class="section-data__wrapper-left">
 				<xsl:apply-templates select="tns:RodzajTransportu" mode="Item">
 						<xsl:with-param name="label" select="'Transportation means: '"/>
@@ -2925,12 +2997,12 @@
 	<xsl:template match="tns:Fa[tns:WZ]" mode="WZ">
 	   <div class="section-data">
         	<xsl:call-template name="HR"/>	
-                <span class="section-data__header section-data__header--table"><xsl:text>Delivery document numbers</xsl:text></span>
+                <span class="section-data__header section-data__header--table"><xsl:text>Goods issue document numbers</xsl:text></span>
 
                 <table class="table-basic table-basic--auto">
                     <thead>
                         <tr>
-                            <th class="table-basic__header table-basic__header--medium-size"><xsl:text>Delivery number</xsl:text></th>
+                            <th class="table-basic__header table-basic__header--medium-size"><xsl:text>Goods issue number</xsl:text></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -3266,7 +3338,7 @@
 		<xsl:param name="value"/>   <!-- formatowana wartość (kod z TStawkaPodatku) -->
    			<xsl:choose>
    				<xsl:when test="$value = '0 KR'">
-   					<xsl:text>0% (loc)</xsl:text>
+   					<xsl:text>0% (PL)</xsl:text>
    				</xsl:when>
    				<xsl:when test="$value = '0 WDT'">
    					<xsl:text>0% (ICS)</xsl:text>
@@ -3286,22 +3358,17 @@
    			</xsl:choose>
 	</xsl:template>
 	
-	<!-- szablon formatowania formy płatności w elementach tns:Platnosc i tns:ZapłataCzęsciowa. Zwraca tekst -->
+	<!-- szablon formatowania formy płatności w elementach tns:Platnosc i tns:ZapłataCzęsciowa. Zwraca tekst odpowiadający kodowi -->
 	<xsl:template name="FormaPlatnosci">
-		<xsl:param name="platnoscInna"/>   <!-- tu podstaw wartość z tns:PlatnoscInna  -->
-		<xsl:param name="opisPlatnosci"/>   <!-- tu podstaw wartość z tns:OpisPlatnosci  -->
-		<xsl:param name="formaPlatnosci"/>   <!-- tu podstaw wartość z tns:TerminPlatnosci  -->
+		<xsl:param name="formaPlatnosci"/>   <!-- tu podstaw wartość z tns:FormaPlatnosci  -->
    			<xsl:choose>
-   				<xsl:when test="$platnoscInna = 1">
-   					<xsl:value-of select="$opisPlatnosci"/>
-   				</xsl:when>
 				<xsl:when test="$formaPlatnosci = 1"><xsl:text>Cash</xsl:text></xsl:when>
 				<xsl:when test="$formaPlatnosci = 2"><xsl:text>Card</xsl:text></xsl:when>
-				<xsl:when test="$formaPlatnosci = 3"><xsl:text>Coupon</xsl:text></xsl:when>
+				<xsl:when test="$formaPlatnosci = 3"><xsl:text>Voucher</xsl:text></xsl:when>
 				<xsl:when test="$formaPlatnosci = 4"><xsl:text>Check</xsl:text></xsl:when>
 				<xsl:when test="$formaPlatnosci = 5"><xsl:text>Loan</xsl:text></xsl:when>
 				<xsl:when test="$formaPlatnosci = 6"><xsl:text>Bank transfer</xsl:text></xsl:when>
-				<xsl:when test="$formaPlatnosci = 7"><xsl:text>Mobile</xsl:text></xsl:when>				
+				<xsl:when test="$formaPlatnosci = 7"><xsl:text>Mobile</xsl:text></xsl:when>	
    			</xsl:choose>
 	</xsl:template>	
 		
