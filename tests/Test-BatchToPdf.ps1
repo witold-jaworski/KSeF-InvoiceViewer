@@ -8,7 +8,7 @@
     Szybki test wsadowej konwersji faktur XML -> PDF (tryb toPDF programu InvoiceViewer.exe), opcjonalnie także XML -> HTML (toHtml).
 
 .DESCRIPTION
-    Sprawdza, czy skompilowany program w trybie wsadowym, na przykładowych fakturach z TestData\invoices\xmls:
+    Sprawdza, czy skompilowany program w trybie wsadowym, na przykładowych fakturach z tests\data\xmls:
       - kończy działanie (w zadanym czasie) z kodem wyjścia 0,
       - tworzy plik PDF dla każdej poprawnej faktury (także dla rozszerzenia pisanego wielkimi literami: Wielkie_litery.XML),
       - zapisuje raport "krok po kroku": *.done dla każdej poprawnej faktury, *.fail dla pliku uszkodzonego (Uszkodzony.xml),
@@ -17,9 +17,9 @@
       - nie zmienia plików źródłowych.
     Z przełącznikiem WithHtml uruchamia program drugi raz, z argumentem toHtml, i sprawdza to samo dla plików *.html
     (oraz to, że pliki PDF z pierwszego przebiegu pozostały).
-    Pliki szczególne opisuje TestData\invoices\xmls\CZYTAJ.txt.
+    Pliki szczególne opisuje tests\data\xmls\CZYTAJ.txt.
 
-    Używa konfiguracji TestData\Config.Test.xml (jej kopii z podmienionym folderem raportów <stepfiles>).
+    Używa konfiguracji tests\Config.Test.xml (jej kopii z podmienionym folderem raportów <stepfiles>).
     Wyniki trafiają do folderu z parametru UseRepository: pliki PDF (i HTML) do podfolderu batch_results\, raporty do logs\<sid>\
     (sid = test-yyyyMMdd-HHmmss, dla toHtml: test-yyyyMMdd-HHmmss-html). Przed testem skrypt usuwa z tych podfolderów
     wyniki poprzednich przebiegów.
@@ -36,9 +36,9 @@
     Która kompilacja ma być sprawdzona: Debug (domyślnie) lub Release (InvoiceViewer\bin\<Configuration>\InvoiceViewer.exe).
 
 .PARAMETER UseRepository
-    Folder na wyniki testu (podfoldery batch_results\ i logs\ są tworzone, jeżeli ich nie ma). Domyślnie: TestData\invoices
+    Folder na wyniki testu (podfoldery batch_results\ i logs\ są tworzone, jeżeli ich nie ma). Domyślnie: tests\data
     w folderze projektu - wyniki można wtedy przejrzeć bezpośrednio w projekcie. Ścieżka względna jest liczona od folderu bieżącego.
-    Faktury są zawsze czytane z TestData\invoices\xmls.
+    Faktury są zawsze czytane z tests\data\xmls.
 
 .PARAMETER WithHtml
     Po przebiegu toPDF uruchom program także z argumentem toHtml (do tego samego folderu batch_results\). Obok każdego pliku PDF
@@ -75,21 +75,21 @@ $ErrorActionPreference = "Stop"
 $repo   = Split-Path -Parent $PSScriptRoot
 $exeDir = Join-Path $repo "InvoiceViewer\bin\$Configuration"
 $exe    = Join-Path $exeDir "InvoiceViewer.exe"
-$config = Join-Path $repo "TestData\Config.Test.xml"
-$xmls   = Join-Path $repo "TestData\invoices\xmls"
+$config = Join-Path $repo "tests\Config.Test.xml"
+$xmls   = Join-Path $repo "tests\data\xmls"
 
 if (-not (Test-Path $exe)) { throw "Brak programu '$exe' - najpierw skompiluj rozwiązanie (konfiguracja $Configuration)." }
 
 # Folder na wyniki (ścieżka względna - od folderu bieżącego)
 if ($UseRepository) { $outRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($UseRepository) }
-else                { $outRoot = Join-Path $repo "TestData\invoices" }
+else                { $outRoot = Join-Path $repo "tests\data" }
 
 # Który konwerter zostanie użyty (tylko do informacji w raporcie):
 if ($HtmlToPdfCmd)                                       { $converter = "zewnętrzny: $HtmlToPdfCmd" }
 elseif (Test-Path (Join-Path $exeDir "wkhtmltopdf.exe")) { $converter = "wkhtmltopdf.exe" }
 else                                                     { $converter = "WebView2" }
 
-# Dane: przykładowe faktury + pliki szczególne (por. TestData\invoices\xmls\CZYTAJ.txt)
+# Dane: przykładowe faktury + pliki szczególne (por. tests\data\xmls\CZYTAJ.txt)
 foreach ($name in "Wielkie_litery.XML", "Uszkodzony.xml", "CZYTAJ.txt") {
     if (-not (Test-Path (Join-Path $xmls $name))) { throw "Brak pliku testowego '$xmls\$name'." }
 }

@@ -16,7 +16,7 @@ Program pracuje w dwóch trybach:
 
 > [!NOTE]
 >Ten plik jest przeznaczony dla programistów. Instrukcję dla użytkownika końcowego znajdziesz w 
-> [Invoice Viewer.pdf](Invoice%20Viewer.pdf).
+> [Invoice Viewer.pdf](docs/Invoice%20Viewer.pdf).
 
 ## Wymagania dla kompilacji i uruchomienia
 
@@ -30,7 +30,7 @@ Program pracuje w dwóch trybach:
 
 1. Otwórz `KSeF-Viewer.sln` i wykonaj *Restore NuGet Packages* (folder `packages\` nie jest w repozytorium).
 2. Skompiluj konfigurację *Debug* lub *Release* (AnyCPU).
-3. Dostosuj ścieżki w `InvoiceViewer\Config.xml` (np. do danych z folderu `TestData\` – patrz niżej).
+3. Dostosuj ścieżki w `InvoiceViewer\Config.xml` (np. do danych testowych z folderu `tests\data\` – patrz niżej).
    Plik jest kopiowany do katalogu wynikowego przy kompilacji.
 4. Ustaw argumenty uruchomienia w *Project → Properties → Debug*, np.:
 
@@ -53,18 +53,22 @@ Program pracuje w dwóch trybach:
 | `InvoiceViewer\Config.xml` | przykładowa (domyślna) konfiguracja, z komentarzami |
 | `InvoiceViewer\Labels.xml` | teksty interfejsu (pl, en) |
 | `InvoiceViewer\Spis zmian.txt` | dziennik zmian programu (prowadzony ręcznie) |
-| `TestData\` | dane testowe: przykładowe faktury FA(3) z oficjalnego API (XML + PDF), schematy XSD, arkusze XSLT |
-| `tests\Test-BatchToPdf.ps1` | test trybu wsadowego (XML → PDF) na danych z `TestData\` |
+| `XSD\` | schematy XSD faktur FA(2)/FA(3) |
+| `XSLT\` | arkusze wizualizacji faktur (XML → HTML) |
+| `tests\data\` | dane testowe: przykładowe faktury FA(3) z oficjalnego API (XML + PDF) |
+| `tests\Config.Test.xml` | konfiguracja programu na danych testowych |
+| `tests\Test-BatchToPdf.ps1` | test trybu wsadowego (XML → PDF) na danych z `tests\data\` |
 | `docs\TechnicalNotes.md` | szczegółowy opis techniczny |
+| `docs\Invoice Viewer.pdf` | instrukcja użytkownika |
 
 ## Dane testowe
 
-`TestData\invoices\xmls` i `TestData\invoices\pdfs` zawierają 25 przykładowych faktur FA(3)
+`tests\data\xmls` i `tests\data\pdfs` zawierają 25 przykładowych faktur FA(3)
 (oficjalne przykłady Ministerstwa Finansów) oraz pliki do sprawdzenia przypadków szczególnych w trybie wsadowym
-(`Wielkie_litery.XML`, `Uszkodzony.xml`, `CZYTAJ.txt` – opisuje je ten ostatni). `TestData\XSD` to schematy FA(2)/FA(3),
-a `TestData\XSLT` – arkusze wizualizacji: `Custom\IV*.xslt` (z obsługą edycji, wzorowany na
-Aplikacji Podatnika) oraz `MF\` (oficjalny arkusz MF). `TestData\Config.Test.xml` to konfiguracja
-programu wskazująca na te dane (ścieżki względne do `InvoiceViewer\bin\Debug` lub `\Release`). Foldery `logs\` i `batch_results\` są puste
+(`Wielkie_litery.XML`, `Uszkodzony.xml`, `CZYTAJ.txt` – opisuje je ten ostatni). `XSD\` (w folderze głównym) to schematy FA(2)/FA(3),
+a `XSLT\` – arkusze wizualizacji: `Custom\IV*.xslt` (z obsługą edycji, wzorowany na
+Aplikacji Podatnika) oraz `MF\` (oficjalny arkusz MF). `tests\Config.Test.xml` to konfiguracja
+programu wskazująca na te dane i arkusze (ścieżki względne do `InvoiceViewer\bin\Debug` lub `\Release`). Foldery `tests\data\logs\` i `tests\data\batch_results\` są puste
 (ich zawartość jest ignorowana przez git) – przeznaczone na wyniki trybu wsadowego: `logs\` – raporty „krok po kroku”,
 `batch_results\` – pliki PDF.
 
@@ -77,11 +81,11 @@ Po kompilacji uruchom (z katalogu głównego rozwiązania):
 .\tests\Test-BatchToPdf.ps1 -Configuration Release -WithHtml
 ```
 
-Skrypt uruchamia program z argumentem `toPDF` dla faktur z `TestData\invoices\xmls` i sprawdza, czy powstały
+Skrypt uruchamia program z argumentem `toPDF` dla faktur z `tests\data\xmls` i sprawdza, czy powstały
 wszystkie pliki PDF oraz raporty „krok po kroku” (`*.done`/`*.fail`), czy pominięty został plik innego typu
 i czy pliki źródłowe pozostały bez zmian. Z przełącznikiem `-WithHtml` uruchamia program drugi raz, z argumentem
 `toHtml` – obok każdego pliku PDF pozostaje plik HTML, z którego ten PDF powstał. Wyniki zapisuje
-w `TestData\invoices\batch_results\` (PDF, HTML) i `TestData\invoices\logs\test-<data-czas>[-html]\` (raporty),
+w `tests\data\batch_results\` (PDF, HTML) i `tests\data\logs\test-<data-czas>[-html]\` (raporty),
 usuwając przedtem wyniki poprzedniego przebiegu (chyba że podasz `-KeepOutput`). Inny folder na wyniki wskazuje
 parametr `-UseRepository`. Konwerter wybiera program: `-HtmlToPdfCmd` (zewnętrzny), `wkhtmltopdf.exe` obok
 programu, w pozostałych przypadkach WebView2.

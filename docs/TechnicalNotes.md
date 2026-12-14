@@ -128,8 +128,8 @@ Przykład z komentarzami: `InvoiceViewer\Config.xml`. Główne elementy (wszystk
 
 Uwagi:
 - `HeaderExtraSpace` jest mnożony przez `ScaleFactor`; używa go także eksport do HTML – ustaw 0, gdy nie używasz PDF.
-- `Config.xml` w repozytorium zawiera ścieżki z komputera autora. Do testów użyj `TestData\Config.Test.xml` (ścieżki względne do `TestData\`)
-  przez argument `config`, np. `config ..\..\..\TestData\Config.Test.xml`.
+- `Config.xml` w repozytorium zawiera ścieżki z komputera autora. Do testów użyj `tests\Config.Test.xml` (ścieżki względne do `tests\data\`, `XSLT\` i `XSD\`)
+  przez argument `config`, np. `config ..\..\..\tests\Config.Test.xml`.
 
 ## Tryb wsadowy (HTML → PDF)
 
@@ -204,14 +204,14 @@ wsh.Run """C:\Program\InvoiceViewer.exe"" mode editor", 4, True   ' 4 = normalne
 
 ## Dokumentacja użytkownika
 
-Instrukcja użytkownika („KSeF Invoice Viewer.doc”) jest utrzymywana przez autora poza repozytorium.
+Instrukcja użytkownika („KSeF Invoice Viewer.doc”) jest utrzymywana przez autora poza repozytorium; jej wersja PDF to `docs\Invoice Viewer.pdf`.
 
 ## Konwencje
 
 - Każdy plik `*.cs` zaczyna się nagłówkiem licencji MPL-2.0 (wzór w dowolnym istniejącym pliku `*.cs`).
   Wyjątek: pliki generowane automatycznie (`Properties\*.Designer.cs`). Pliki `*.xml` i `*.xslt` nie mają
   nagłówka – użytkownicy mogą je swobodnie dostosowywać.
-- Arkusz `TestData\XSLT\Custom\IV*.xslt` jest kopią – jego projekt jest prowadzony osobno.
+- Arkusz `XSLT\Custom\IV*.xslt` jest kopią – jego projekt jest prowadzony osobno.
 - Komentarze w kodzie i komunikaty – po polsku; teksty interfejsu wyłącznie w `Labels.xml` (pl i en).
 - Każdą zmianę funkcjonalną opisz w `InvoiceViewer\Spis zmian.txt` (data, wersja, zmienione moduły, szczegóły)
   i podnieś `AssemblyVersion`/`AssemblyFileVersion` w `Properties\AssemblyInfo.cs`.

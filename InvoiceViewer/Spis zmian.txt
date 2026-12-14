@@ -275,12 +275,14 @@ Konfiguracja i inne:
 - brak <Country>default</Country> w złożonym elemencie <XSLfile> daje czytelny komunikat przy starcie (dotąd tylko Debug.Assert); powtórzony kod kraju nie powoduje błędu
 - komunikat o błędzie wczytania pliku XML zawiera przyczynę (numer linii i kolumny)
 - WebView2 SDK zaktualizowany z 1.0.2045.28 do 1.0.4370.26; usunięta zbędna referencja Microsoft.Web.WebView2.Wpf i pozostałości ustawień ClickOnce w projekcie
-- nowe: TestData\Config.Test.xml (konfiguracja na danych testowych) i tests\Test-BatchToPdf.ps1 (test trybu wsadowego)
+- nowe: tests\Config.Test.xml (konfiguracja na danych testowych) i tests\Test-BatchToPdf.ps1 (test trybu wsadowego)
+- nowa struktura folderów repozytorium: TestData\XSD\ i TestData\XSLT\ przeniesione do folderu głównego (XSD\, XSLT\), TestData\invoices\ -> tests\data\,
+  TestData\Config.Test.xml -> tests\Config.Test.xml (folder TestData\ usunięty); ścieżki w Config.xml i Config.Test.xml odpowiednio zmienione
 - przy zmianie arkusza XSLT program usuwa z folderu <HTMLdir> tylko pliki *.html (dotąd usuwał cały folder razem z podfolderami i plikami innych typów)
-- TestData\invoices: folder results\ zmienił nazwę na batch_results\ (wyniki trybu wsadowego); <HTMLdir> w Config.Test.xml wskazuje teraz na %temp%\InvoiceViewer.Test\
-- TestData\invoices: pliki przypadków szczególnych trybu wsadowego (xmls\Wielkie_litery.XML, xmls\Uszkodzony.xml, xmls\CZYTAJ.txt - z ich opisem, pdfs\Wielkie_litery.pdf)
-- tests\Test-BatchToPdf.ps1: czyta faktury bezpośrednio z TestData\invoices\xmls (i sprawdza, czy pozostały bez zmian), wyniki zapisuje w <UseRepository>\batch_results\
-  i <UseRepository>\logs\ (domyślnie: TestData\invoices), usuwając przedtem wyniki poprzedniego przebiegu (chyba że podano -KeepOutput);
+- tests\data: folder results\ zmienił nazwę na batch_results\ (wyniki trybu wsadowego); <HTMLdir> w Config.Test.xml wskazuje teraz na %temp%\InvoiceViewer.Test\
+- tests\data: pliki przypadków szczególnych trybu wsadowego (xmls\Wielkie_litery.XML, xmls\Uszkodzony.xml, xmls\CZYTAJ.txt - z ich opisem, pdfs\Wielkie_litery.pdf)
+- tests\Test-BatchToPdf.ps1: czyta faktury bezpośrednio z tests\data\xmls (i sprawdza, czy pozostały bez zmian), wyniki zapisuje w <UseRepository>\batch_results\
+  i <UseRepository>\logs\ (domyślnie: tests\data), usuwając przedtem wyniki poprzedniego przebiegu (chyba że podano -KeepOutput);
   -WithHtml: drugi przebieg z argumentem toHtml; sprawdzany jest także kod wyjścia programu (ma być 0). Dane WebView2 - w domyślnym folderze
   (%LocalAppData%\InvoiceViewer, dotąd w folderze tymczasowym, który przez to nie dawał się usunąć); folder tymczasowy jest zawsze usuwany po teście
 

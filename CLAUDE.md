@@ -20,7 +20,9 @@ Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
 - `Html2Pdf\` – wsadowe HTML→PDF: `Converter` wybiera `External` (`htmlToPdfCmd`) › `WkHtmlToPdf` (exe obok programu) › WebView2.
 - `StepfileLogger.cs` – raport „krok po kroku” (argument `sid`, `<stepfiles>`).
 - `Labels.xml` – wszystkie teksty UI (`<pl>`, `<en>`); `Config.xml` – przykładowa konfiguracja z komentarzami.
-- `TestData\` – 25 przykładowych faktur FA(3) z oficjalnego API (xmls + pdfs) + pliki przypadków szczególnych trybu wsadowego (`xmls\CZYTAJ.txt`), XSD, XSLT (`Custom\IV*.xslt` = nasz arkusz z edycją; `MF\` = arkusz MF).
+- `XSD\`, `XSLT\` – schematy i arkusze (`XSLT\Custom\IV*.xslt` = nasz arkusz z edycją; `XSLT\MF\` = arkusz MF).
+- `tests\data\` – 25 przykładowych faktur FA(3) z oficjalnego API (xmls + pdfs) + pliki przypadków szczególnych trybu wsadowego (`xmls\CZYTAJ.txt`); `logs\`, `batch_results\` – wyniki (ignorowane). Celowo nie ma go w Solution Explorer.
+- `docs\` – `TechnicalNotes.md`, `Invoice Viewer.pdf` (instrukcja); prywatne/ignorowane: `Uwagi.txt`, `*.lnk`, `Invoice Viewer.docm`.
 
 ## Build / uruchomienie
 
@@ -29,10 +31,10 @@ Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
 ```
 Wynik: `InvoiceViewer\bin\Debug\InvoiceViewer.exe`. Bez argumentów pokazuje tylko „O programie”.
 Argumenty debugowania – w `InvoiceViewer.csproj.user` (nie w repo). Test trybu wsadowego: `tests\Test-BatchToPdf.ps1`
-(`-Configuration Debug|Release`; Debug używa wkhtmltopdf, Release – WebView2; konfiguracja `TestData\Config.Test.xml`);
-we własnych testach podawaj `-UseRepository` z folderem w `%TEMP%` (domyślnie wyniki trafiają do `TestData\invoices\`
+(`-Configuration Debug|Release`; Debug używa wkhtmltopdf, Release – WebView2; konfiguracja `tests\Config.Test.xml`);
+we własnych testach podawaj `-UseRepository` z folderem w `%TEMP%` (domyślnie wyniki trafiają do `tests\data\`
 i nadpisałyby wyniki autora) i usuwaj go po teście;
-szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `TestData\invoices\xmls\*.xml` (bez `Uszkodzony.xml`).
+szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `tests\data\xmls\*.xml` (bez `Uszkodzony.xml`).
 `Config.xml` zawiera na razie lokalne ścieżki autora – nie zmieniaj ich bez prośby.
 
 ## Zasady
@@ -46,25 +48,25 @@ szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `Te
   // Copyright (c) 2023-2026 Witold Jaworski
   ```
   Zachowuj BOM i CRLF plików.
-- `TestData\XSLT\Custom\IV*.xslt` to tylko kopia – arkusz jest rozwijany w osobnym projekcie; nie modyfikuj go tutaj bez prośby.
+- `XSLT\Custom\IV*.xslt` to tylko kopia – arkusz jest rozwijany w osobnym projekcie; nie modyfikuj go tutaj bez prośby.
 - Komentarze w kodzie po polsku; teksty UI tylko przez `Labels.xml` (oba języki).
 - Zmiana funkcjonalna → wpis w `InvoiceViewer\Spis zmian.txt` (data, wersja, zmienione moduły, szczegóły)
   + podniesienie `AssemblyVersion`/`AssemblyFileVersion`.
 - Nowe ustawienie konfiguracji → komentarz w `Config.xml` + opis w `docs/TechnicalNotes.md` i w instrukcji użytkownika.
-- Nie commituj: `Uwagi.txt` (prywatne notatki autora – można czytać), `*.lnk`, `Invoice Viewer.docm`, `bin/`, `obj/`, `packages/`.
+- Nie commituj: `docs\Uwagi.txt` (prywatne notatki autora – można czytać), `*.lnk`, `docs\Invoice Viewer.docm`, `bin/`, `obj/`, `packages/`.
 - Git: lokalne repo, gałąź `main`, autor commitów „Witold Jaworski”, stopka `Co-Authored-By` Claude.
 
 ## Instrukcja użytkownika (Word)
 
 Oryginał: `C:\Users\Hyperbook\Documents\ZigZak\KSeF\Invoice Viewer\KSeF Invoice Viewer.doc`
-(skrót `KSeF Invoice Viewer.doc.lnk` w katalogu głównym).
+(skrót `docs\KSeF Invoice Viewer.doc.lnk`).
 
-1. Jeżeli obok `*.doc` jest `update.docm` → skopiuj go do katalogu głównego jako `Invoice Viewer.docm`.
-   Inaczej: Word COM, `SaveAs2` `*.doc` → `Invoice Viewer.docm` (format 13, `CompatibilityMode` = dotychczasowy, czyli 11).
-2. Zmiany w `Invoice Viewer.docm` tylko w trybie recenzji (`TrackRevisions = true`) i tylko gdy potrzebne.
-3. Przy commicie kopiuj `Invoice Viewer.docm` → `update.docm` obok `*.doc` (nadpisz), **tylko gdy `Invoice Viewer.docm` się zmienił**
+1. Jeżeli obok `*.doc` jest `update.docm` → skopiuj go do `docs\` jako `Invoice Viewer.docm`.
+   Inaczej: Word COM, `SaveAs2` `*.doc` → `docs\Invoice Viewer.docm` (format 13, `CompatibilityMode` = dotychczasowy, czyli 11).
+2. Zmiany w `docs\Invoice Viewer.docm` tylko w trybie recenzji (`TrackRevisions = true`) i tylko gdy potrzebne.
+3. Przy commicie kopiuj `docs\Invoice Viewer.docm` → `update.docm` obok `*.doc` (nadpisz), **tylko gdy `Invoice Viewer.docm` się zmienił**
    (porównaj zawartość, np. `cmp`; brak `update.docm` = zmiana).
    Autor sam przegląda `update.docm` i zapisuje finalny `*.doc`.
 4. Przy każdym **push** wyeksportuj oryginalny `*.doc` (nie `.docm`!) do PDF: Word COM, `Documents.Open` read-only,
-   `ExportAsFixedFormat` (format 17, OptimizeFor print, zakładki z nagłówków) → `Invoice Viewer.pdf` w katalogu głównym
+   `ExportAsFixedFormat` (format 17, OptimizeFor print, zakładki z nagłówków) → `docs\Invoice Viewer.pdf`
    (plik jest w repozytorium, link w `Readme.md`); zatwierdź go przed push, jeżeli się zmienił.

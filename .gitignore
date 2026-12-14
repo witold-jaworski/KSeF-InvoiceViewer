@@ -1,11 +1,11 @@
 # --- Prywatne pliki autora (nie publikować) ---
-/Uwagi.txt
-/*.lnk
+/docs/Uwagi.txt
+/docs/*.lnk
 
 # --- Robocza kopia instrukcji użytkownika ---
 # "Invoice Viewer.docm" to kopia robocza do redakcji (tryb recenzji);
 # przy commicie jest kopiowana jako update.docm obok oryginalnego *.doc.
-/Invoice Viewer.docm
+/docs/Invoice Viewer.docm
 ~$*.doc*
 
 # --- Visual Studio ---
@@ -29,10 +29,10 @@ packages/
 *.nupkg
 
 # --- Dane robocze generowane przez program ---
-TestData/invoices/logs/*
-TestData/invoices/batch_results/*
-!TestData/invoices/logs/.gitkeep
-!TestData/invoices/batch_results/.gitkeep
+tests/data/logs/*
+tests/data/batch_results/*
+!tests/data/logs/.gitkeep
+!tests/data/batch_results/.gitkeep
 
 # --- Narzędzia pomocnicze (lokalne) ---
 /tools/
