@@ -6,5 +6,7 @@ Pozostałe pliki w tym folderze są tu celowo - sprawdzają obsługę przypadkó
 - Wielkie_litery.XML - kopia FA_3_Przykład_1.xml z rozszerzeniem pisanym wielkimi literami. Ma zostać przetworzony
   jak każdy inny plik *.xml (raport *.done, plik PDF).
 - Uszkodzony.xml - plik z błędem składni XML. Ma dostać raport *.fail (z numerem linii i kolumny błędu), nie przerywając
-  przetwarzania pozostałych faktur. W trybie interaktywnym program wyświetli przy starcie ostrzeżenie o pominiętym pliku.
+  przetwarzania pozostałych faktur. W trybie interaktywnym program wyświetli przy starcie ostrzeżenie o pominiętym pliku,
+  a gdy konfiguracja ma element <ImportErrorTemplate> (jak InvoiceViewer\Config.xml) - zmieni jego nazwę na Uszkodzony.bad
+  i utworzy obok Uszkodzony.err. Test-BatchToPdf.ps1 przywraca wtedy Uszkodzony.xml (chyba że podano -SkipBadFiles).
 - CZYTAJ.txt (ten plik) - plik innego typu (jak np. Thumbs.db). Program ma go pominąć: bez raportu i bez komunikatu.

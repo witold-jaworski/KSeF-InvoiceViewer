@@ -89,6 +89,9 @@ w `tests\data\batch_results\` (PDF, HTML) i `tests\data\logs\test-<data-czas>[-h
 usuwając przedtem wyniki poprzedniego przebiegu (chyba że podasz `-KeepOutput`). Inny folder na wyniki wskazuje
 parametr `-UseRepository`. Konwerter wybiera program: `-HtmlToPdfCmd` (zewnętrzny), `wkhtmltopdf.exe` obok
 programu, w pozostałych przypadkach WebView2.
+Jeżeli program uruchomiony interaktywnie z `Config.xml` zastąpił `Uszkodzony.xml` parą `Uszkodzony.bad`, `Uszkodzony.err`
+(por. element `<ImportErrorTemplate>`), skrypt przed testem przywraca `Uszkodzony.xml`. Przełącznik `-SkipBadFiles`
+pozostawia takie pary bez zmian (test sprawdza wtedy, czy program je pominął).
 
 ## Najważniejsze argumenty wywołania
 

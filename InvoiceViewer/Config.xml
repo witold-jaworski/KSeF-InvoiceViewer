@@ -61,6 +61,21 @@
 		<splitter>711</splitter> <!-- pozycja rozdzielnika pomiędzy panelami PDF i HTML -->
 	</UI>
 	
+	<!-- Wzór "placeholdera" dla uszkodzonych XML wejściowych, których nie można poprawnie wyświetlić w trybie interaktywnym.
+		 Gdy program przy starcie nie może wczytać pliku *.xml z powodu błędu składni XML, zmienia jego rozszerzenie na *.bad
+		 i zapisuje obok plik *.err o tej samej nazwie, utworzony wg tego wzoru (na liście jest widoczny jako "błędny").
+		 Pola {}: {nazwa} - wartość elementu z tego pliku, {Label.nazwa} - etykieta z Labels.xml (w aktualnym języku),
+		 {*errno*}, {*message*} - wartości ustalane przez program. Odstępy na początku i końcu linii tekstu są pomijane, a linie - łączone w jedną.
+		 Usuń ten element, jeżeli program ma tylko wyświetlać przy starcie listę plików, których nie udało się wczytać. -->
+	<ImportErrorTemplate>
+		<Faktura xmlns="{XSDns}">	<!-- tu jest wstawiana wartość <XSDns> -->
+			<Error xmlns="" number="{*errno*}">	<!-- tu jest wstawiany numer błędu, jaki otrzymał program (hex) -->
+				<Source>{Label.OnReading}</Source> <!-- tekst stały: tu wstaw etykietę z Labels.xml (w aktualnym języku) - np. "Wczytywanie faktury" -->
+				<Description>{Label.BadFileMessagePrefix} {*message*} {Label.BadFileMessageSuffix}</Description><!-- tekst komunikatu o błędzie - taki, jaki program odczytał z obiektu Exception (kolejne linie tekstu są łączone w jedną, rozdzielone spacją) -->
+			</Error>
+		</Faktura>
+	</ImportErrorTemplate>
+	
 	<!-- Ustawienia eksportu do PDF -->
 	<Export> <!-- Wszystkie wymiary w calach, 0 = nie, 1 = tak. 
 					Gdy ma być ustawienie domyślne - usuń odpowiedni element XML z tej sekcji -->

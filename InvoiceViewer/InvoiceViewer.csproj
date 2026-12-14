@@ -114,7 +114,8 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Config.local.xml" Condition="Exists('Config.local.xml')" /> <!-- lokalna konfiguracja autora (ignorowana przez git) - widoczna tylko, gdy istnieje -->
+    <None Include="Config.local.xml" Condition="Exists('Config.local.xml')" />
+    <!-- lokalna konfiguracja autora (ignorowana przez git) - widoczna tylko, gdy istnieje -->
     <Content Include="Config.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

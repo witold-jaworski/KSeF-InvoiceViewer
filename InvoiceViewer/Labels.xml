@@ -299,5 +299,19 @@
 		<pl>dodatkowa weryfikacja</pl>
 		<en>additional validation</en>
 	</Label.ExtraValidation>
+
+	<!-- Etykiety dla pola {Label.xxx} szablonu <ImportErrorTemplate> w Config.xml (plik *.err, tworzony w miejsce uszkodzonego pliku *.xml) -->
+	<Label.OnReading>
+		<pl>Wczytywanie faktury</pl>
+		<en>Loading the invoice</en>
+	</Label.OnReading>
+	<Label.BadFileMessagePrefix>
+		<pl>Nie można wczytać pliku. System zgłasza błąd:</pl>
+		<en>Cannot load the file. The system reports an error:</en>
+	</Label.BadFileMessagePrefix>
+	<Label.BadFileMessageSuffix>
+		<pl>Rozszerzenie tego pliku zostało zmienione z '*.xml' na '*.bad'.</pl>
+		<en>The extension of this file has been changed from '*.xml' to '*.bad'.</en>
+	</Label.BadFileMessageSuffix>
 </labels>
 	

@@ -52,7 +52,13 @@ Teksty interfejsu są w `Labels.xml` (element = klucz, elementy potomne `<pl>`, 
   (`Program.XmlToHtmlString()`); przy edycji `Invoice.SetField()` zamienia `<br>` z powrotem na CRLF.
 - Plik `*.err`/`*.invld` może zawierać element `Error` (bez przestrzeni nazw) z opisem błędu
   i `Error/XPath`. Program oznacza wskazany element atrybutem `tag="error"`, a arkusz `IV.xslt` go
-  wyróżnia i przewija do niego widok. Błąd jest pokazywany na żółtym pasku nad panelem HTML.
+  wyróżnia i przewija do niego widok. Błąd jest pokazywany na żółtym pasku nad panelem HTML
+  (pasek ma miejsce na dwa wiersze i sam zawija tekst; ewentualne linie `Description` są łączone w jedną, rozdzielone spacją).
+- Uszkodzony plik `X.xml` (błąd składni XML) w trybie interaktywnym: gdy konfiguracja ma element `<ImportErrorTemplate>`,
+  program zmienia jego rozszerzenie na `X.bad` i zapisuje obok `X.err` utworzony wg tego szablonu
+  (`Program.ReplaceWithErrorFile()`). Gdy elementu nie ma, gdy `X.bad` lub `X.err` już istnieje albo gdy błąd jest innego
+  typu (np. brak pliku z listy `@plik`) – plik jest pomijany i wymieniony w ostrzeżeniu przy starcie. Polecenie „Usuń”
+  usuwa także `X.bad`. Tryb wsadowy pozostaje bez zmian (raport `*.fail`).
 
 ## Edycja faktur
 
@@ -135,6 +141,7 @@ Główne elementy (wszystkie z kontenera `<config>`):
 | `<DoNotModify>` | Kontenery wyłączone z edycji: nazwy lokalne lub XPath (zaczynające się od `//`, prefiks `ksf:` = `<XSDns>`). Zakończ `;`. |
 | `<Logo>` | Alternatywne logo (plik HTML jak `images\logo.html`), ścieżka względem `*.exe`. |
 | `<stepfiles>`, `<stepfilesEncode>` | Folder raportów „krok po kroku” i kodowanie plików tekstowych: listy faktur dla `toPDF @plik` i raportów (domyślnie `utf-8`; akceptowana jest też dawna nazwa `<filesEncode>`). |
+| `<ImportErrorTemplate>` | Opcjonalny: szablon pliku `*.err`, zastępującego w trybie interaktywnym uszkodzony plik `*.xml` (por. [Przepływ danych](#przepływ-danych)). Zawiera jeden element (np. `<Faktura xmlns="{XSDns}">` z `<Error>`). Pola: `{nazwa}` – wartość elementu konfiguracji, `{Label.nazwa}` – tekst z `Labels.xml` (w bieżącym języku), `{*errno*}` – kod błędu (HResult, hex), `{*message*}` – komunikat. Komentarze i odstępy na początku/końcu linii są pomijane, a linie tekstu – łączone w jedną (rozdzielone spacją). |
 | `<UI>` | `listWidth`, `noHTML`/`noPDF` (atrybut `reversible`), `allowDeleteCommand`, `btnSave`/`btnCopy`/`btnSend` (atrybuty `pdf`, `to`), `btnPrint`, oraz domyślna geometria okna (`width`, `height`, `left`, `top`, `zoomPDF`, `zoomHTML`, `splitter`). |
 | `<Export>` | Ustawienia „wydruku” do PDF (wymiary w calach): `HeaderExtraSpace`, `HeaderAndFooter`, `Landscape`, `Margin*`, `ScaleFactor`, `PageWidth`/`PageHeight`; podsekcja `<CLI>` – `Timeout/IdleSeconds`, `Timeout/CheckMiliseconds`, `<WkHtmlToPdf>` (`Zoom`, `PageSize`, `Header`, `Footer`, `OtherArguments`). |
 

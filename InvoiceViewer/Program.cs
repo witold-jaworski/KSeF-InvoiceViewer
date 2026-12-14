@@ -14,6 +14,8 @@ using System.Xml;
 using System.Xml.Xsl;
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
+using System.Security;
 /*
 * Program do wizualizacji i edycji faktur KSeF
 */
@@ -827,6 +829,8 @@ namespace InvoiceViewer
 		//	isBatch:	opcjonalny: true w trybie wsadowym (pliki, których nie udało się wczytać, są wtedy raportowane przez BatchLogger,
 		//				a nie w oknie komunikatu). Domyślnie: false
 		//Pliki, których nie udało się wczytać (np. uszkodzony XML), są pomijane - nie przerywają tworzenia listy.
+		//(W trybie interaktywnym, gdy konfiguracja ma element <ImportErrorTemplate>, uszkodzony plik *.xml jest zastępowany plikiem *.err
+		//- por. ReplaceWithErrorFile)
 		private static Collection<ListViewItem> CreateInvoicesList(string fileMask = "*", bool isBatch = false)
 		{
 			Collection<ListViewItem> result = new Collection<ListViewItem>();
@@ -873,8 +877,27 @@ namespace InvoiceViewer
 					{
 						batchLogger?.LogFailure(fileName, ex.Message);
 						Console.WriteLine($"{fileName}: {ex.Message}");
+						skipped.Add($"{fileName}: {ex.Message}");
 					}
-					skipped.Add($"{fileName}: {ex.Message}");
+					else //W trybie interaktywnym: uszkodzony plik *.xml można zastąpić plikiem *.err (por. <ImportErrorTemplate>)
+					{
+						try
+						{
+							var errPath = ReplaceWithErrorFile(path, ex);
+							if (errPath == null)
+								skipped.Add($"{fileName}: {ex.Message}"); //Jak dotąd: komunikat przy starcie
+							else
+							{
+								inv = new Invoice(errPath);
+								if (files.Length == 1) inv.UrlHTML();
+								result.Add(inv);
+							}
+						}
+						catch (Exception exErr) //Np. błąd w szablonie: pokaż obydwa komunikaty
+						{
+							skipped.Add($"{fileName}: {ex.Message}\r\n{exErr.Message}");
+						}
+					}
 				}
 			}
 
@@ -886,6 +909,87 @@ namespace InvoiceViewer
 
 			return result;
 		}
+
+		//Pomocnicza (tryb interaktywny): zastępuje uszkodzony plik *.xml plikiem-komunikatem *.err, utworzonym wg szablonu
+		//<ImportErrorTemplate> z pliku konfiguracji. Oryginalny plik dostaje rozszerzenie *.bad (aby program przestał go "widzieć").
+		//Argumenty:
+		//	path:	pełna ścieżka do pliku, którego nie udało się wczytać
+		//	ex:		wyjątek, zgłoszony przy wczytywaniu (z LoadXmlFile: InvalidDataException, a w nim - XmlException)
+		//Zwraca ścieżkę do utworzonego pliku *.err albo null, gdy tego nie zrobiono: brak szablonu w konfiguracji, błąd innego typu
+		//niż składnia XML, plik z innym rozszerzeniem niż *.xml, istniejący już plik *.bad lub *.err. Wtedy program działa jak dotąd.
+		//Zgłasza wyjątek, gdy szablon jest nieprawidłowy (plik źródłowy pozostaje wtedy bez zmian).
+		private static string ReplaceWithErrorFile(string path, Exception ex)
+		{
+			var template = config.DocumentElement.SelectSingleNode("ImportErrorTemplate");
+			var xmlEx = ex.InnerException as XmlException;
+			if (template == null || xmlEx == null) return null;
+			if (!Path.GetExtension(path).Equals(".xml", StringComparison.OrdinalIgnoreCase)) return null;
+			var badPath = Path.ChangeExtension(path, "bad");
+			var errPath = Path.ChangeExtension(path, "err");
+			if (File.Exists(badPath) || File.Exists(errPath)) return null;
+
+			//Przygotuj dokument (zanim zmienimy cokolwiek w folderze): szablon bez komentarzy, z wypełnionymi polami {}
+			var copy = template.CloneNode(true);
+			foreach (XmlNode comment in copy.SelectNodes(".//comment()")) comment.ParentNode.RemoveChild(comment);
+			string text = Regex.Replace(copy.InnerXml, @"\{([^{}]+)\}",
+										m => SecurityElement.Escape(ImportErrorField(m.Groups[1].Value, xmlEx)));
+			var doc = new XmlDocument();
+			doc.LoadXml(text);
+			//Usuń wcięcia z pliku konfiguracji: odstępy na początku i końcu każdej linii, puste linie. Pozostałe linie łączymy w jedną,
+			//rozdzielając je spacją (żółty panel komunikatu ma miejsce na dwa wiersze i sam zawija w nich tekst)
+			foreach (XmlNode node in doc.SelectNodes("//text()"))
+			{
+				node.Value = String.Join(" ", node.Value.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+															.Select(line => line.Trim()).Where(line => line != ""));
+			}
+			doc.InsertBefore(doc.CreateXmlDeclaration("1.0", "utf-8", null), doc.DocumentElement);
+
+			//Zmiana rozszerzenia i zapis pliku *.err (gdy zapis się nie uda - przywróć oryginalną nazwę)
+			File.Move(path, badPath);
+			try
+			{
+				var settings = new XmlWriterSettings() { Indent = true, IndentChars = "\t", Encoding = new UTF8Encoding(true) };
+				using (var writer = XmlWriter.Create(errPath, settings))
+				{
+					doc.Save(writer);
+				}
+			}
+			catch
+			{
+				if (File.Exists(errPath)) File.Delete(errPath);
+				File.Move(badPath, path);
+				throw;
+			}
+			return errPath;
+		}
+
+		//Pomocnicza: wartość pola {name} szablonu <ImportErrorTemplate> (por. ReplaceWithErrorFile)
+		//Argumenty:
+		//	name:	nazwa pola (tekst pomiędzy nawiasami {}):
+		//			*errno*		- kod błędu (HResult wyjątku, szesnastkowo),
+		//			*message*	- komunikat o błędzie,
+		//			Label.xxx	- etykieta o tym identyfikatorze z Labels.xml (w aktualnym języku),
+		//			xxx			- wartość elementu konfiguracji (wyrażenie xpath, np. XSDns).
+		//	ex:		wyjątek, zgłoszony przy wczytywaniu pliku
+		private static string ImportErrorField(string name, XmlException ex)
+		{
+			switch (name)
+			{
+				case "*errno*":
+					return ex.HResult.ToString("X8");
+				case "*message*":
+					return ex.Message;
+				default:
+					if (name.StartsWith("*"))
+					{
+#pragma warning disable CS0618 // Type or member is obsolete
+						throw new ConfigurationException("Unknown field '{" + name + "}' in <ImportErrorTemplate> ('" + ConfigFileName + "')");
+#pragma warning restore CS0618 // Type or member is obsolete
+					}
+					return name.StartsWith("Label.") ? Label(name) : Cnf(name);
+			}
+		}
+
 		//Pomocznicza: usuwa zaciemniające komunikat wyliczenia przestrzeni nazw
 		//Argumenty:
 		//	msg: oryginalny komunikat (jak od XmlDocument.Validate)

@@ -12,7 +12,7 @@
       - kończy działanie (w zadanym czasie) z kodem wyjścia 0,
       - tworzy plik PDF dla każdej poprawnej faktury (także dla rozszerzenia pisanego wielkimi literami: Wielkie_litery.XML),
       - zapisuje raport "krok po kroku": *.done dla każdej poprawnej faktury, *.fail dla pliku uszkodzonego (Uszkodzony.xml),
-      - pomija pliki innych typów (CZYTAJ.txt),
+      - pomija pliki innych typów (CZYTAJ.txt; z przełącznikiem SkipBadFiles - także pary *.bad, *.err),
       - nie zostawia tymczasowych plików *.html,
       - nie zmienia plików źródłowych.
     Z przełącznikiem WithHtml uruchamia program drugi raz, z argumentem toHtml, i sprawdza to samo dla plików *.html
@@ -53,6 +53,12 @@
 .PARAMETER KeepOutput
     Nie usuwaj przed testem wyników poprzednich przebiegów (z batch_results\ i logs\).
 
+.PARAMETER SkipBadFiles
+    Nie przywracaj uszkodzonych plików. Domyślnie skrypt przed testem, dla każdej pary (X.bad, X.err) w tests\data\xmls
+    (tak program w trybie interaktywnym zastępuje uszkodzony plik X.xml, gdy konfiguracja ma element <ImportErrorTemplate>),
+    usuwa X.err i zmienia nazwę X.bad na X.xml. Z tym przełącznikiem pary pozostają bez zmian, a test sprawdza, czy program
+    je pominął (tryb wsadowy z maską "*" przetwarza tylko pliki *.xml): bez raportu i bez pliku wynikowego.
+
 .EXAMPLE
     .\tests\Test-BatchToPdf.ps1
 .EXAMPLE
@@ -68,7 +74,8 @@ param(
     [switch]$WithHtml,
     [string]$HtmlToPdfCmd = "",
     [int]$TimeoutSeconds = 300,
-    [switch]$KeepOutput
+    [switch]$KeepOutput,
+    [switch]$SkipBadFiles
 )
 
 $ErrorActionPreference = "Stop"
@@ -89,13 +96,34 @@ if ($HtmlToPdfCmd)                                       { $converter = "zewnęt
 elseif (Test-Path (Join-Path $exeDir "wkhtmltopdf.exe")) { $converter = "wkhtmltopdf.exe" }
 else                                                     { $converter = "WebView2" }
 
+# Pary (*.bad, *.err), które program w trybie interaktywnym tworzy z uszkodzonych plików *.xml (por. <ImportErrorTemplate>
+# w Config.xml): przywróć oryginalne pliki *.xml, aby test sprawdzał obsługę uszkodzonego pliku (chyba że podano SkipBadFiles)
+if (-not $SkipBadFiles) {
+    foreach ($bad in @(Get-ChildItem $xmls -File -Filter *.bad)) {
+        $err = Join-Path $xmls "$($bad.BaseName).err"
+        $xml = Join-Path $xmls "$($bad.BaseName).xml"
+        if (-not (Test-Path $err)) { continue }   # nie jest to para utworzona przez program
+        if (Test-Path $xml) { throw "Nie można przywrócić '$($bad.Name)': w '$xmls' jest już plik $($bad.BaseName).xml." }
+        Remove-Item $err -Force
+        Rename-Item $bad.FullName "$($bad.BaseName).xml"
+        Write-Host "Przywrócono: $($bad.BaseName).xml (z pary $($bad.Name), $($bad.BaseName).err)"
+    }
+}
+
 # Dane: przykładowe faktury + pliki szczególne (por. tests\data\xmls\CZYTAJ.txt)
-foreach ($name in "Wielkie_litery.XML", "Uszkodzony.xml", "CZYTAJ.txt") {
+foreach ($name in "Wielkie_litery.XML", "CZYTAJ.txt") {
     if (-not (Test-Path (Join-Path $xmls $name))) { throw "Brak pliku testowego '$xmls\$name'." }
 }
+if (-not (Test-Path (Join-Path $xmls "Uszkodzony.xml")) -and
+    -not ($SkipBadFiles -and (Test-Path (Join-Path $xmls "Uszkodzony.err")))) {
+    throw "Brak pliku testowego '$xmls\Uszkodzony.xml'."
+}
 $inputs       = @(Get-ChildItem $xmls -File)
-$expectedFail = @("Uszkodzony")
+# Uszkodzony.xml ma dać raport *.fail. Gdy go zastąpiła para (Uszkodzony.bad, Uszkodzony.err) - program ma ją pominąć
+# (tryb wsadowy z maską "*" przetwarza tylko pliki *.xml): bez raportu i bez pliku wynikowego
+$expectedFail = @($inputs | Where-Object { $_.Name -eq "Uszkodzony.xml" } | ForEach-Object { $_.BaseName })
 $expectedOk   = @($inputs | Where-Object { $_.Extension -eq ".xml" -and $expectedFail -notcontains $_.BaseName } | ForEach-Object { $_.BaseName })
+$expectedSkip = @($inputs | Where-Object { $_.Extension -eq ".bad" } | ForEach-Object { $_.BaseName })
 $snapshot     = ($inputs | ForEach-Object { "$($_.Name)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join "`n"
 
 # Foldery wynikowe: usunięcie wyników poprzednich przebiegów (tylko pliki tych typów, które tworzy program i ten test)
@@ -185,6 +213,10 @@ function Invoke-Batch([string]$verb, [string]$runSid) {
     foreach ($f in @(Get-ChildItem $steps -Filter *.fail | Where-Object { $expectedFail -notcontains $_.BaseName })) {
         $errors.Add("${verb}: nieoczekiwany raport $($f.Name): " + ((Get-Content $f.FullName -Encoding Default) -join " "))
     }
+    foreach ($name in $expectedSkip) {
+        if (Get-ChildItem $steps -Filter "$name.*") { $errors.Add("${verb}: para $name.bad, $name.err nie została pominięta (jest raport)") }
+        if (Test-Path (Join-Path $dst "$name.$ext")) { $errors.Add("${verb}: para $name.bad, $name.err nie została pominięta (powstał $name.$ext)") }
+    }
     if (Get-ChildItem $steps -Filter "CZYTAJ.*")   { $errors.Add("${verb}: plik CZYTAJ.txt nie został pominięty") }
     if (Test-Path (Join-Path $dst "CZYTAJ.$ext"))  { $errors.Add("${verb}: plik CZYTAJ.txt nie został pominięty (powstał CZYTAJ.$ext)") }
     if ($verb -eq "toPDF") {
@@ -201,7 +233,7 @@ function Invoke-Batch([string]$verb, [string]$runSid) {
 
 Write-Host "Program:   $exe"
 Write-Host "Konwerter: $converter"
-Write-Host "Faktury:   $($expectedOk.Count + $expectedFail.Count) plików *.xml (w tym Wielkie_litery.XML, Uszkodzony.xml) + CZYTAJ.txt"
+Write-Host "Faktury:   $($expectedOk.Count) poprawnych (w tym Wielkie_litery.XML), $($expectedFail.Count) uszkodzonych (Uszkodzony.xml) + CZYTAJ.txt"
 Write-Host "Wyniki:    $dst"
 
 $errors = New-Object Collections.Generic.List[string]

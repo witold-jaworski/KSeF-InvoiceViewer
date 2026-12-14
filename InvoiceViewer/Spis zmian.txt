@@ -264,6 +264,14 @@ Okno programu i ustawienia użytkownika:
 - po zamknięciu okna zminimalizowanego lub zmaksymalizowanego zapisywany jest jego normalny rozmiar i położenie (dotąd np. -32000). W trybie wsadowym geometria nie jest zapisywana.
 - uszkodzony UserSettings.xml jest usuwany, a program startuje jak przy pierwszym uruchomieniu
 - komunikat, gdy przy eksporcie (Zapisz/Kopiuj/Wyślij jako PDF) nie udało się utworzyć pliku PDF
+- nowy element konfiguracji <ImportErrorTemplate> (opcjonalny): uszkodzony plik X.xml (błąd składni XML) zamiast ostrzeżenia przy starcie
+  dostaje rozszerzenie X.bad, a obok program zapisuje plik X.err, utworzony wg tego szablonu (pola {nazwa elementu konfiguracji}, {Label.xxx},
+  {*errno*}, {*message*}). Na liście jest on widoczny jako "błędny", z przyczyną w żółtym panelu (obok oryginału PDF). Tylko w trybie
+  interaktywnym i tylko dla plików *.xml; gdy X.bad lub X.err już istnieje - ostrzeżenie jak dotąd. Bez tego elementu - działanie bez zmian.
+  (nowe teksty Label.OnReading, Label.BadFileMessagePrefix, Label.BadFileMessageSuffix w Labels.xml)
+- polecenie "Usuń" (menu kontekstowe listy) usuwa także ewentualny plik *.bad o tej samej nazwie
+- żółty panel komunikatu łączy ewentualne linie tekstu <Error>/<Description> w jedną, rozdzielając je spacją (panel ma miejsce na dwa wiersze
+  i sam zawija tekst; dotąd znaki nowej linii z pliku XML były pomijane, co "sklejało" sąsiednie słowa)
 
 Edycja:
 - pola liczbowe (#): wartość jest zapisywana jako decimal (bez błędów zaokrągleń i zapisu wykładniczego), bez odstępów (także &nbsp;). Niepoprawna liczba jest zapisywana tak,
@@ -285,6 +293,8 @@ Konfiguracja i inne:
   i <UseRepository>\logs\ (domyślnie: tests\data), usuwając przedtem wyniki poprzedniego przebiegu (chyba że podano -KeepOutput);
   -WithHtml: drugi przebieg z argumentem toHtml; sprawdzany jest także kod wyjścia programu (ma być 0). Dane WebView2 - w domyślnym folderze
   (%LocalAppData%\InvoiceViewer, dotąd w folderze tymczasowym, który przez to nie dawał się usunąć); folder tymczasowy jest zawsze usuwany po teście
+- tests\Test-BatchToPdf.ps1: przed testem przywraca pary (X.bad, X.err) w tests\data\xmls do postaci X.xml (usuwa X.err), chyba że podano -SkipBadFiles
+  (wtedy sprawdza, czy program je pominął)
 
 Zmienione moduły: Program.cs, MainForm.cs, Invoice.cs, SerializableSettings.cs, Html2Pdf\Converter.cs, Html2Pdf\ExProcessor.cs, Html2Pdf\External.cs, Html2Pdf\WkHtmlToPdf.cs,
 Html2Pdf\HtmlOnly.cs (nowy), Labels.xml, Config.xml, InvoiceViewer.csproj, packages.config

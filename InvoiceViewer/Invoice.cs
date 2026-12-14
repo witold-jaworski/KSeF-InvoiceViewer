@@ -281,6 +281,10 @@ namespace InvoiceViewer
 					src = xmlError.SelectSingleNode("Source")?.InnerText ?? "";	//Element <Error> może być niekompletny
 					desc = xmlError.SelectSingleNode("Description")?.InnerText ?? "";
 					desc = desc.Trim(new char[] { '\r', '\n' }); //Procesor zostawia czasami znak nowej linii na końcu
+					//Panel komunikatu ma miejsce na dwa wiersze i sam zawija w nich tekst: ewentualne linie łączymy w jedną, rozdzielając spacją
+					//(dotąd XML zostawiał samo "\n", które pole tekstowe pomijało, "sklejając" sąsiednie słowa)
+					desc = String.Join(" ", desc.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+												.Select(line => line.Trim()).Where(line => line != ""));
 					if (desc.Contains("'DodatkowaWalidacja'")) //gdy wszystko inne jest dobrze:
 					{
 						var extraCheck = xmlError.SelectSingleNode(XPath_ExtraCheck);
@@ -297,9 +301,11 @@ namespace InvoiceViewer
 		}
 
 		//Usuwa plik faktury (pamiętaj, aby po wywołaniu tego polecenia usunąć tę pozycję z listy!)
+		//Usuwa także ewentualny plik *.bad o tej samej nazwie (oryginał uszkodzonego pliku, zastąpionego przez *.err - por. Program.ReplaceWithErrorFile)
 		public void RemoveFile()
 		{
 			File.Delete(xmlFilePath);
+			File.Delete(Path.ChangeExtension(xmlFilePath, "bad")); //File.Delete nie zgłasza błędu, gdy pliku nie ma
 		}
 		//Pomocnicze: zmienia rozszerzenie pliku xml na wskazane (zmienia także pole xmlFilePath)
 		//Argumenty:
