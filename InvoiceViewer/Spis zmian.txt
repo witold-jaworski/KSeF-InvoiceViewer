@@ -248,6 +248,10 @@ Tryb wsadowy (toPDF):
   w sesji bez użytkownika - co mogło zawiesić skrypt uruchomiony z harmonogramu). Błąd, który przerywa działanie, trafia na standardowe wyjście, do pliku
   _InvoiceViewer.fail w folderze raportów (gdy podano sid) i ustawia kod wyjścia programu = 1. UWAGA: dotąd program zawsze kończył się kodem 0.
   Błędy pojedynczych faktur (pliki *.fail) nie zmieniają kodu wyjścia. transform: kod wyjścia 1, gdy nie udało się utworzyć pliku HTML.
+- nowy argument toHtml "maska" (lub @plik): działa jak toPDF, ale bez konwersji na PDF - w folderze wynikowym pozostają pliki HTML, z których toPDF
+  tworzy PDF (z ustawieniami <Export>). Nie wymaga WebView2. Z folderu wynikowego usuwa tylko poprzednie <nazwa>.html (toPDF: <nazwa>.*), więc uruchomiony
+  po toPDF zapisuje pliki HTML obok plików PDF. Obsługuje srcDir, dstDir, sid. toPDF i toHtml podane razem: błąd (kod wyjścia 1).
+  (nowa klasa Html2Pdf\HtmlOnly.cs, nowy tekst Exception.Argument.Exclusive w Labels.xml)
 - wyjątki nieprzechwycone w obsłudze zdarzeń okna (np. nieudana inicjalizacja WebView2) i w innych wątkach: w trybie wsadowym raport błędu i zamknięcie programu
   (dotąd standardowe okno WinForms "nieobsługiwany wyjątek", które w trybie wsadowym zawieszało program). W trybie interaktywnym - bez zmian.
 
@@ -272,6 +276,12 @@ Konfiguracja i inne:
 - komunikat o błędzie wczytania pliku XML zawiera przyczynę (numer linii i kolumny)
 - WebView2 SDK zaktualizowany z 1.0.2045.28 do 1.0.4370.26; usunięta zbędna referencja Microsoft.Web.WebView2.Wpf i pozostałości ustawień ClickOnce w projekcie
 - nowe: TestData\Config.Test.xml (konfiguracja na danych testowych) i tests\Test-BatchToPdf.ps1 (test trybu wsadowego)
+- przy zmianie arkusza XSLT program usuwa z folderu <HTMLdir> tylko pliki *.html (dotąd usuwał cały folder razem z podfolderami i plikami innych typów)
+- TestData\invoices: folder results\ zmienił nazwę na batch_results\ (wyniki trybu wsadowego); <HTMLdir> w Config.Test.xml wskazuje teraz na %temp%\InvoiceViewer.Test\
+- TestData\invoices: pliki przypadków szczególnych trybu wsadowego (xmls\Wielkie_litery.XML, xmls\Uszkodzony.xml, xmls\CZYTAJ.txt - z ich opisem, pdfs\Wielkie_litery.pdf)
+- tests\Test-BatchToPdf.ps1: czyta faktury bezpośrednio z TestData\invoices\xmls (i sprawdza, czy pozostały bez zmian), wyniki zapisuje w <UseRepository>\batch_results\
+  i <UseRepository>\logs\ (domyślnie: TestData\invoices), usuwając przedtem wyniki poprzedniego przebiegu (chyba że podano -KeepOutput);
+  -WithHtml: drugi przebieg z argumentem toHtml; sprawdzany jest także kod wyjścia programu (ma być 0)
 
 Zmienione moduły: Program.cs, MainForm.cs, Invoice.cs, SerializableSettings.cs, Html2Pdf\Converter.cs, Html2Pdf\ExProcessor.cs, Html2Pdf\External.cs, Html2Pdf\WkHtmlToPdf.cs,
-Labels.xml, Config.xml, InvoiceViewer.csproj, packages.config
+Html2Pdf\HtmlOnly.cs (nowy), Labels.xml, Config.xml, InvoiceViewer.csproj, packages.config

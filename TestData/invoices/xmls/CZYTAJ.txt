@@ -1,0 +1,10 @@
+﻿Przykładowe faktury FA(3) (FA_3_Przykład_*.xml, pliki PDF w ..\pdfs\) to oficjalne przykłady Ministerstwa Finansów.
+
+Pozostałe pliki w tym folderze są tu celowo - sprawdzają obsługę przypadków szczególnych w trybie wsadowym
+(por. tests\Test-BatchToPdf.ps1):
+
+- Wielkie_litery.XML - kopia FA_3_Przykład_1.xml z rozszerzeniem pisanym wielkimi literami. Ma zostać przetworzony
+  jak każdy inny plik *.xml (raport *.done, plik PDF).
+- Uszkodzony.xml - plik z błędem składni XML. Ma dostać raport *.fail (z numerem linii i kolumny błędu), nie przerywając
+  przetwarzania pozostałych faktur. W trybie interaktywnym program wyświetli przy starcie ostrzeżenie o pominiętym pliku.
+- CZYTAJ.txt (ten plik) - plik innego typu (jak np. Thumbs.db). Program ma go pominąć: bez raportu i bez komunikatu.

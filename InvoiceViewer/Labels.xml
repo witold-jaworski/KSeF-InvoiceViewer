@@ -257,6 +257,10 @@
 		<pl>Nieprawidłowy element argumentu toXslt: '%arg%' (oczekiwana postać: nazwa:wartość[;nazwa:wartość])</pl>
 		<en>Invalid item of the toXslt argument: '%arg%' (expected form: name:value[;name:value])</en>
 	</Exception.Argument.NoColon>
+	<Exception.Argument.Exclusive> <!-- argumenty: %arg%, %arg2% - argumenty, które wzajemnie się wykluczają -->
+		<pl>Argumentów '%arg%' i '%arg2%' nie można podać jednocześnie</pl>
+		<en>The arguments '%arg%' and '%arg2%' cannot be used together</en>
+	</Exception.Argument.Exclusive>
 	<Exception.Invoice.UnknownExtension> <!-- argumenty: %fname% - nazwa pliku -->
 		<pl>Nieobsługiwany typ pliku: '%fname%'</pl>
 		<en>Unsupported file type: '%fname%'</en>

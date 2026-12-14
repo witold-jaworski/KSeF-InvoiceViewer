@@ -8,8 +8,9 @@
   <!-- Folder ze źródłowymi plikami PDF (ich nazwy muszą odpowiadać plikom z XMLdir) -->
   <PDFdir>..\..\..\TestData\invoices\pdfs\</PDFdir>
 	
-  <!-- Folder na tymczasowe pliki *.html, wygenerowane z plików z folderu XMLdir -->
-  <HTMLdir>..\..\..\TestData\invoices\results\</HTMLdir>
+  <!-- Folder na tymczasowe pliki *.html, wygenerowane z plików z folderu XMLdir (używany tylko przy interaktywnym uruchomieniu programu z tą konfiguracją).
+       Test wsadowy (tests\Test-BatchToPdf.ps1) podaje folder wynikowy w argumencie dstDir. Inny niż w InvoiceViewer\Config.xml, aby dwie sesje nie usuwały sobie plików. -->
+  <HTMLdir>%temp%\InvoiceViewer.Test\</HTMLdir>
 	
   <!-- opcjonalny folder na pliki z komunikatami o przetworzeniu kolejnych kroków zadania wsadowego -->
   <stepfiles>..\..\..\TestData\invoices\logs\</stepfiles>

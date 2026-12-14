@@ -5,18 +5,26 @@
 
 <#
 .SYNOPSIS
-    Szybki test wsadowej konwersji faktur XML -> PDF (tryb toPDF programu InvoiceViewer.exe).
+    Szybki test wsadowej konwersji faktur XML -> PDF (tryb toPDF programu InvoiceViewer.exe), opcjonalnie także XML -> HTML (toHtml).
 
 .DESCRIPTION
     Sprawdza, czy skompilowany program w trybie wsadowym, na przykładowych fakturach z TestData\invoices\xmls:
-      - kończy działanie (w zadanym czasie),
-      - tworzy plik PDF dla każdej poprawnej faktury (także dla rozszerzenia pisanego wielkimi literami: *.XML),
-      - zapisuje raport "krok po kroku": *.done dla każdej poprawnej faktury, *.fail dla pliku uszkodzonego,
-      - pomija pliki innych typów (Thumbs.db),
-      - nie zostawia tymczasowych plików *.html.
-    Używa konfiguracji TestData\Config.Test.xml. Faktury są kopiowane do folderu tymczasowego (argument srcDir),
-    a pliki PDF powstają w innym folderze tymczasowym (dstDir). Program nie zapisuje niczego w profilu użytkownika
-    (argumenty userSettingsFolder i localUserDataFolder też wskazują na folder tymczasowy).
+      - kończy działanie (w zadanym czasie) z kodem wyjścia 0,
+      - tworzy plik PDF dla każdej poprawnej faktury (także dla rozszerzenia pisanego wielkimi literami: Wielkie_litery.XML),
+      - zapisuje raport "krok po kroku": *.done dla każdej poprawnej faktury, *.fail dla pliku uszkodzonego (Uszkodzony.xml),
+      - pomija pliki innych typów (CZYTAJ.txt),
+      - nie zostawia tymczasowych plików *.html,
+      - nie zmienia plików źródłowych.
+    Z przełącznikiem WithHtml uruchamia program drugi raz, z argumentem toHtml, i sprawdza to samo dla plików *.html
+    (oraz to, że pliki PDF z pierwszego przebiegu pozostały).
+    Pliki szczególne opisuje TestData\invoices\xmls\CZYTAJ.txt.
+
+    Używa konfiguracji TestData\Config.Test.xml (jej kopii z podmienionym folderem raportów <stepfiles>).
+    Wyniki trafiają do folderu z parametru UseRepository: pliki PDF (i HTML) do podfolderu batch_results\, raporty do logs\<sid>\
+    (sid = test-yyyyMMdd-HHmmss, dla toHtml: test-yyyyMMdd-HHmmss-html). Przed testem skrypt usuwa z tych podfolderów
+    wyniki poprzednich przebiegów.
+    Ustawienia użytkownika i dane WebView2 program zapisuje w folderze tymczasowym (argumenty userSettingsFolder
+    i localUserDataFolder), a nie w profilu użytkownika.
 
     Konwerter HTML -> PDF wybiera program (por. Html2Pdf\Converter.cs):
       -HtmlToPdfCmd podany          -> zewnętrzny program (np. Html2Pdf.exe),
@@ -26,6 +34,15 @@
 .PARAMETER Configuration
     Która kompilacja ma być sprawdzona: Debug (domyślnie) lub Release (InvoiceViewer\bin\<Configuration>\InvoiceViewer.exe).
 
+.PARAMETER UseRepository
+    Folder na wyniki testu (podfoldery batch_results\ i logs\ są tworzone, jeżeli ich nie ma). Domyślnie: TestData\invoices
+    w folderze projektu - wyniki można wtedy przejrzeć bezpośrednio w projekcie. Ścieżka względna jest liczona od folderu bieżącego.
+    Faktury są zawsze czytane z TestData\invoices\xmls.
+
+.PARAMETER WithHtml
+    Po przebiegu toPDF uruchom program także z argumentem toHtml (do tego samego folderu batch_results\). Obok każdego pliku PDF
+    pozostanie plik HTML, z którego ten PDF powstał.
+
 .PARAMETER HtmlToPdfCmd
     Opcjonalna linia poleceń zewnętrznego konwertera HTML -> PDF (wartość argumentu htmlToPdfCmd programu).
 
@@ -33,109 +50,162 @@
     Maksymalny czas działania programu (domyślnie 300 s). Po jego przekroczeniu program jest zamykany, a test - nieudany.
 
 .PARAMETER KeepOutput
-    Nie usuwaj folderu tymczasowego z wynikami (do obejrzenia plików PDF i raportów).
+    Nie usuwaj przed testem wyników poprzednich przebiegów (z batch_results\ i logs\) ani - po teście - folderu tymczasowego.
 
 .EXAMPLE
     .\tests\Test-BatchToPdf.ps1
 .EXAMPLE
-    .\tests\Test-BatchToPdf.ps1 -Configuration Release -KeepOutput
+    .\tests\Test-BatchToPdf.ps1 -Configuration Release -WithHtml
+.EXAMPLE
+    .\tests\Test-BatchToPdf.ps1 -UseRepository $env:TEMP\InvoiceViewer.wyniki
 #>
 [CmdletBinding()]
 param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Debug",
+    [string]$UseRepository = "",
+    [switch]$WithHtml,
     [string]$HtmlToPdfCmd = "",
     [int]$TimeoutSeconds = 300,
     [switch]$KeepOutput
 )
 
 $ErrorActionPreference = "Stop"
-$repo     = Split-Path -Parent $PSScriptRoot
-$exeDir   = Join-Path $repo "InvoiceViewer\bin\$Configuration"
-$exe      = Join-Path $exeDir "InvoiceViewer.exe"
-$config   = Join-Path $repo "TestData\Config.Test.xml"
-$xmls     = Join-Path $repo "TestData\invoices\xmls"
-$stepRoot = Join-Path $repo "TestData\invoices\logs"   # = <stepfiles> z Config.Test.xml
+$repo   = Split-Path -Parent $PSScriptRoot
+$exeDir = Join-Path $repo "InvoiceViewer\bin\$Configuration"
+$exe    = Join-Path $exeDir "InvoiceViewer.exe"
+$config = Join-Path $repo "TestData\Config.Test.xml"
+$xmls   = Join-Path $repo "TestData\invoices\xmls"
 
 if (-not (Test-Path $exe)) { throw "Brak programu '$exe' - najpierw skompiluj rozwiązanie (konfiguracja $Configuration)." }
 
+# Folder na wyniki (ścieżka względna - od folderu bieżącego)
+if ($UseRepository) { $outRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($UseRepository) }
+else                { $outRoot = Join-Path $repo "TestData\invoices" }
+
 # Który konwerter zostanie użyty (tylko do informacji w raporcie):
-if ($HtmlToPdfCmd)                                  { $converter = "zewnętrzny: $HtmlToPdfCmd" }
+if ($HtmlToPdfCmd)                                       { $converter = "zewnętrzny: $HtmlToPdfCmd" }
 elseif (Test-Path (Join-Path $exeDir "wkhtmltopdf.exe")) { $converter = "wkhtmltopdf.exe" }
-else                                                { $converter = "WebView2" }
+else                                                     { $converter = "WebView2" }
 
-# Przygotowanie folderów tymczasowych
-$sid  = "test-" + (Get-Date -Format "yyyyMMdd-HHmmss")
-$work = Join-Path ([IO.Path]::GetTempPath()) "InvoiceViewer.$sid"
-$src  = Join-Path $work "xmls"
-$dst  = Join-Path $work "pdfs"
-$steps = Join-Path $stepRoot $sid
-New-Item -ItemType Directory -Force $src, $dst, (Join-Path $work "user"), (Join-Path $work "webview2"), $steps | Out-Null
-
-# Dane: przykładowe faktury + przypadki szczególne
-$invoices = @(Get-ChildItem $xmls -Filter *.xml)
-$invoices | Copy-Item -Destination $src
-Copy-Item $invoices[0].FullName (Join-Path $src "Wielkie_litery.XML")               # rozszerzenie wielkimi literami: ma być przetworzone
-Set-Content (Join-Path $src "Uszkodzony.xml") '<?xml version="1.0"?><Faktura><Brak' # błąd składni XML: ma być *.fail
-Set-Content (Join-Path $src "Thumbs.db") "x"                                        # inny typ pliku: ma być pominięty
-$expectedOk   = @($invoices | ForEach-Object { $_.BaseName }) + "Wielkie_litery"
+# Dane: przykładowe faktury + pliki szczególne (por. TestData\invoices\xmls\CZYTAJ.txt)
+foreach ($name in "Wielkie_litery.XML", "Uszkodzony.xml", "CZYTAJ.txt") {
+    if (-not (Test-Path (Join-Path $xmls $name))) { throw "Brak pliku testowego '$xmls\$name'." }
+}
+$inputs       = @(Get-ChildItem $xmls -File)
 $expectedFail = @("Uszkodzony")
+$expectedOk   = @($inputs | Where-Object { $_.Extension -eq ".xml" -and $expectedFail -notcontains $_.BaseName } | ForEach-Object { $_.BaseName })
+$snapshot     = ($inputs | ForEach-Object { "$($_.Name)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join "`n"
 
-# Uruchomienie programu
-$arguments = @("mode", "viewer", "config", $config, "sid", $sid, "srcDir", "$src\", "dstDir", "$dst\",
-               "userSettingsFolder", (Join-Path $work "user"), "localUserDataFolder", (Join-Path $work "webview2"))
-if ($HtmlToPdfCmd) { $arguments += @("htmlToPdfCmd", $HtmlToPdfCmd) }
-$arguments += @("toPDF", "*")
-$quoted = ($arguments | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }) -join " "
+# Foldery wynikowe: usunięcie wyników poprzednich przebiegów (tylko pliki tych typów, które tworzy program i ten test)
+$sid   = "test-" + (Get-Date -Format "yyyyMMdd-HHmmss")
+$dst   = Join-Path $outRoot "batch_results"
+$logs  = Join-Path $outRoot "logs"
+New-Item -ItemType Directory -Force $dst, $logs | Out-Null
+if (-not $KeepOutput) {
+    try {
+        Get-ChildItem $dst -File | Where-Object { ".pdf", ".html" -contains $_.Extension } | Remove-Item -Force
+        Get-ChildItem $logs -Directory -Filter "test-*" | Remove-Item -Recurse -Force
+        Get-ChildItem $logs -File | Where-Object { ".done", ".fail" -contains $_.Extension } | Remove-Item -Force
+    } catch {
+        throw "Nie udało się usunąć wyników poprzedniego przebiegu z '$outRoot' (czy jakiś plik jest otwarty?): $($_.Exception.Message)"
+    }
+}
+
+# Folder tymczasowy: kopia konfiguracji (z <stepfiles> = nasz folder logs\), ustawienia użytkownika, dane WebView2.
+# Ścieżki względne w konfiguracji program liczy od swojego folderu, więc w kopii pozostają poprawne.
+$work = Join-Path ([IO.Path]::GetTempPath()) "InvoiceViewer.$sid"
+New-Item -ItemType Directory -Force (Join-Path $work "user"), (Join-Path $work "webview2") | Out-Null
+$cfg = New-Object Xml.XmlDocument
+$cfg.PreserveWhitespace = $true
+$cfg.Load($config)
+$cfg.SelectSingleNode("/config/stepfiles").InnerText = "$logs\"
+$workConfig = Join-Path $work "Config.Test.xml"
+$cfg.Save($workConfig)
+
+
+# Uruchamia program w trybie wsadowym (toPDF albo toHtml) i sprawdza wyniki.
+# Argumenty:
+#   verb:     "toPDF" lub "toHtml"
+#   runSid:   identyfikator przebiegu (= nazwa podfolderu w logs\ na raporty "krok po kroku")
+# Zwraca listę błędów (pustą, gdy wszystko jest w porządku)
+function Invoke-Batch([string]$verb, [string]$runSid) {
+    $ext   = if ($verb -eq "toHtml") { "html" } else { "pdf" }
+    $steps = Join-Path $logs $runSid
+    New-Item -ItemType Directory -Force $steps | Out-Null
+
+    $arguments = @("mode", "viewer", "config", $workConfig, "sid", $runSid, "srcDir", "$xmls\", "dstDir", "$dst\",
+                   "userSettingsFolder", (Join-Path $work "user"), "localUserDataFolder", (Join-Path $work "webview2"))
+    if ($HtmlToPdfCmd -and $verb -eq "toPDF") { $arguments += @("htmlToPdfCmd", $HtmlToPdfCmd) }
+    $arguments += @($verb, "*")
+    $quoted = ($arguments | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }) -join " "
+
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $proc = Start-Process -FilePath $exe -ArgumentList $quoted -PassThru
+    $finished = $proc.WaitForExit($TimeoutSeconds * 1000)
+    $watch.Stop()
+
+    $errors = New-Object Collections.Generic.List[string]
+    if (-not $finished) {
+        $proc.Kill()
+        $errors.Add("${verb}: program nie zakończył działania w ciągu $TimeoutSeconds s (zamknięty przez test).")
+    } elseif ($proc.ExitCode -ne 0) {
+        $errors.Add("${verb}: kod wyjścia programu $($proc.ExitCode) (oczekiwany: 0)")
+    }
+
+    foreach ($name in $expectedOk) {
+        $file = Join-Path $dst "$name.$ext"
+        if (-not (Test-Path $file)) { $errors.Add("Brak pliku $name.$ext") }
+        elseif ($ext -eq "pdf") {
+            $bytes = [IO.File]::ReadAllBytes($file)
+            $tail = [Text.Encoding]::ASCII.GetString($bytes, [Math]::Max(0, $bytes.Length - 1024), [Math]::Min(1024, $bytes.Length))
+            if ($bytes.Length -lt 1024 -or [Text.Encoding]::ASCII.GetString($bytes, 0, 5) -ne "%PDF-" -or -not $tail.Contains("%%EOF")) {
+                $errors.Add("Plik $name.pdf nie jest poprawnym PDF ($($bytes.Length) B)")
+            }
+        }
+        elseif ((Get-Item $file).Length -lt 1024) { $errors.Add("Plik $name.html jest za krótki ($((Get-Item $file).Length) B)") }
+        if (-not (Test-Path (Join-Path $steps "$name.done"))) { $errors.Add("${verb}: brak raportu $name.done") }
+    }
+    foreach ($name in $expectedFail) {
+        if (-not (Test-Path (Join-Path $steps "$name.fail"))) { $errors.Add("${verb}: brak raportu $name.fail") }
+        if (Test-Path (Join-Path $dst "$name.$ext"))           { $errors.Add("Niepotrzebny plik $name.$ext (faktura jest uszkodzona)") }
+    }
+    foreach ($f in @(Get-ChildItem $steps -Filter *.fail | Where-Object { $expectedFail -notcontains $_.BaseName })) {
+        $errors.Add("${verb}: nieoczekiwany raport $($f.Name): " + ((Get-Content $f.FullName -Encoding Default) -join " "))
+    }
+    if (Get-ChildItem $steps -Filter "CZYTAJ.*")   { $errors.Add("${verb}: plik CZYTAJ.txt nie został pominięty") }
+    if (Test-Path (Join-Path $dst "CZYTAJ.$ext"))  { $errors.Add("${verb}: plik CZYTAJ.txt nie został pominięty (powstał CZYTAJ.$ext)") }
+    if ($verb -eq "toPDF") {
+        $html = @(Get-ChildItem $dst -Filter *.html)
+        if ($html.Count -gt 0) { $errors.Add("Pozostały tymczasowe pliki HTML: $($html.Count)") }
+    }
+
+    Write-Host ("{0,-7}    {1:N1} s, kod wyjścia: {2}; {3} *.{4}, {5} *.done, {6} *.fail" -f $verb, $watch.Elapsed.TotalSeconds,
+                $(if ($finished) { $proc.ExitCode } else { "-" }), @(Get-ChildItem $dst -Filter "*.$ext").Count, $ext,
+                @(Get-ChildItem $steps -Filter *.done).Count, @(Get-ChildItem $steps -Filter *.fail).Count)
+    Write-Host "           raporty: $steps"
+    return ,$errors
+}
 
 Write-Host "Program:   $exe"
 Write-Host "Konwerter: $converter"
-Write-Host "Faktury:   $($invoices.Count) + przypadki szczególne (Wielkie_litery.XML, Uszkodzony.xml, Thumbs.db)"
+Write-Host "Faktury:   $($expectedOk.Count + $expectedFail.Count) plików *.xml (w tym Wielkie_litery.XML, Uszkodzony.xml) + CZYTAJ.txt"
+Write-Host "Wyniki:    $dst"
 
-$watch = [Diagnostics.Stopwatch]::StartNew()
-$proc = Start-Process -FilePath $exe -ArgumentList $quoted -PassThru
-$finished = $proc.WaitForExit($TimeoutSeconds * 1000)
-$watch.Stop()
-
-# Sprawdzenie wyników
 $errors = New-Object Collections.Generic.List[string]
-if (-not $finished) {
-    $proc.Kill()
-    $errors.Add("Program nie zakończył działania w ciągu $TimeoutSeconds s (zamknięty przez test).")
-}
-
-foreach ($name in $expectedOk) {
-    $pdf = Join-Path $dst "$name.pdf"
-    if (-not (Test-Path $pdf)) { $errors.Add("Brak pliku $name.pdf"); continue }
-    $bytes = [IO.File]::ReadAllBytes($pdf)
-    $tail = [Text.Encoding]::ASCII.GetString($bytes, [Math]::Max(0, $bytes.Length - 1024), [Math]::Min(1024, $bytes.Length))
-    if ($bytes.Length -lt 1024 -or [Text.Encoding]::ASCII.GetString($bytes, 0, 5) -ne "%PDF-" -or -not $tail.Contains("%%EOF")) {
-        $errors.Add("Plik $name.pdf nie jest poprawnym PDF ($($bytes.Length) B)")
+$errors.AddRange((Invoke-Batch "toPDF" $sid))
+if ($WithHtml) {
+    # Drugi przebieg do tego samego folderu: toHtml usuwa tam tylko poprzednie pliki *.html, więc pliki PDF pozostają
+    $errors.AddRange((Invoke-Batch "toHtml" "$sid-html"))
+    foreach ($name in $expectedOk) {
+        if (-not (Test-Path (Join-Path $dst "$name.pdf"))) { $errors.Add("toHtml: usunięty plik $name.pdf (z przebiegu toPDF)") }
     }
-    if (-not (Test-Path (Join-Path $steps "$name.done"))) { $errors.Add("Brak raportu $name.done") }
 }
-foreach ($name in $expectedFail) {
-    if (-not (Test-Path (Join-Path $steps "$name.fail"))) { $errors.Add("Brak raportu $name.fail") }
-    if (Test-Path (Join-Path $dst "$name.pdf"))           { $errors.Add("Niepotrzebny plik $name.pdf (faktura jest uszkodzona)") }
-}
-$unexpected = @(Get-ChildItem $steps -Filter *.fail | Where-Object { $expectedFail -notcontains $_.BaseName })
-foreach ($f in $unexpected) {
-    $errors.Add("Nieoczekiwany raport $($f.Name): " + ((Get-Content $f.FullName -Encoding Default) -join " "))
-}
-if (Get-ChildItem $steps -Filter "Thumbs.*") { $errors.Add("Plik Thumbs.db nie został pominięty") }
-$html = @(Get-ChildItem $dst -Filter *.html)
-if ($html.Count -gt 0) { $errors.Add("Pozostały tymczasowe pliki HTML: $($html.Count)") }
+$after = (Get-ChildItem $xmls -File | ForEach-Object { "$($_.Name)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join "`n"
+if ($after -ne $snapshot) { $errors.Add("Program zmienił zawartość folderu źródłowego $xmls") }
 
-# Raport
-$pdfCount = @(Get-ChildItem $dst -Filter *.pdf).Count
-Write-Host ("Czas:      {0:N1} s, kod wyjścia: {1}" -f $watch.Elapsed.TotalSeconds, $(if ($finished) { $proc.ExitCode } else { "-" }))
-Write-Host "Wynik:     $pdfCount PDF, $(@(Get-ChildItem $steps -Filter *.done).Count) *.done, $(@(Get-ChildItem $steps -Filter *.fail).Count) *.fail"
-
-if ($KeepOutput) {
-    Write-Host "Pliki PDF: $dst"
-    Write-Host "Raporty:   $steps"
-} else {
-    Remove-Item $work, $steps -Recurse -Force -ErrorAction SilentlyContinue
+if (-not $KeepOutput) {
+    Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 if ($errors.Count -eq 0) {

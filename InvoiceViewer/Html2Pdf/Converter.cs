@@ -23,8 +23,16 @@ namespace InvoiceViewer.Html2Pdf
 		protected ExProcessor _processor = null; //Procesor, który ma być użyty
 
 		//Tworzy nową instancję konwertera, na podstawie argumentów prorgamu i konfiguracji dobiera odpowiedni procesor
-		public Converter(Program.Args progArgs, SerializableSettings settings) 
+		//Argumenty:
+		//	htmlOnly:	true dla argumentu toHtml: pliki HTML pozostają w folderze wynikowym, bez konwersji na PDF
+		public Converter(Program.Args progArgs, SerializableSettings settings, bool htmlOnly = false)
 		{
+			if (htmlOnly) //Żaden konwerter na PDF nie jest potrzebny (nie jest też potrzebne okno z WebView2)
+			{
+				_processor = new HtmlOnly();
+				return;
+			}
+
 			if (Program.runningAsSystemUser) _processor = new None(); //w tym przypadku każda metoda jest dobra, aby zablokować użycie formularza z WebView2
 																	  //Jeżeli w argumentach wskazano zewnętrzny program:
 			if (progArgs.ContainsKey("htmlToPdfCmd"))
@@ -64,7 +72,7 @@ namespace InvoiceViewer.Html2Pdf
 					}
 					_processor.Process(htmlFilePath);
 					//Posprzątaj po sobie (na wszelki wypadek daj programowi czas na "odczepienie" się od pliku źródłowego)
-					WaitForDelete(htmlFilePath);
+					if (!_processor.KeepsHtml) WaitForDelete(htmlFilePath);
 				}
 			}
 		}

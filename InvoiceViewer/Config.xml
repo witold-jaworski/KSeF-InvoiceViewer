@@ -3,30 +3,29 @@
 <config>
   <!-- Folder z plikami przetworzonymi przez FromPDF (*.xml, *.invld, *.err), które sa wyświetlane na liście 
   <XMLdir>C:\Users\Hyperbook\Documents\ZigZak\KSeF\FromPDF\2.x\Result\</XMLdir> -->
-		 <XMLdir>C:\Users\Hyperbook\source\repos\KSeF-Viewer\InvoiceViewer\Dane\xmls\</XMLdir> <!---->
+		 <XMLdir>..\..\..\TestData\invoices\\xmls\</XMLdir> <!---->
 	
   <!-- Folder ze źródłowymi plikami PDF (ich nazwy muszą odpowiadać plikom z XMLdir) 
   <PDFdir>C:\Users\Hyperbook\Documents\ZigZak\KSeF\FromPDF\2.x\Source\</PDFdir> -->
-		 <PDFdir>C:\Users\Hyperbook\source\repos\KSeF-Viewer\InvoiceViewer\Dane\pdfs\</PDFdir> <!-- -->
+		 <PDFdir>..\..\..\TestData\invoices\pdfs\</PDFdir> <!-- -->
 	
   <!-- Folder na tymczasowe pliki *.html, wygenerowane z plików z folderu XMLdir -->
-  <HTMLdir>C:\Users\Hyperbook\AppData\Local\Temp\InvoiceViewer\</HTMLdir>
+  <HTMLdir>%temp%\InvoiceViewer\</HTMLdir>
 	
   <!-- opcjonalny folder na pliki z komunikatami o przetworzeniu kolejnych kroków zadania wsadowego -->
-  <stepfiles>C:\Users\Hyperbook\source\repos\KSeF-Viewer\InvoiceViewer\Dane\logs\</stepfiles>
+  <stepfiles>..\..\..\TestData\invoices\logs\</stepfiles>
   <stepfilesEncode>windows-1250</stepfilesEncode>
 	
   <!-- arkusze transformacji (wizualizacja faktury KSeF w HTML). Ustawione na liście w takiej kolejności, jak tutaj. Pierwszy z nich jest domyślny -->
-  <XSLfile name="Aplikacja Podatnika" editable="1">C:\Users\Hyperbook\Documents\ZigZak\KSeF\XSL\Custom\IV.xslt</XSLfile>
-  <!-- <XSLfile name="Aplikacja Podatnika" editable="1">
-	  <Base>C:\Users\Hyperbook\Documents\ZigZak\KSeF\XSL\Custom\IV.xslt</Base>
+  <!--<XSLfile name="Aplikacja Podatnika" editable="1">C:\Users\Hyperbook\Documents\ZigZak\KSeF\XSL\Custom\IV.xslt</XSLfile> -->
+   <XSLfile name="Aplikacja Podatnika" editable="1">
+	  <Base>..\..\..\TestData\XSLT\Custom\IV.xslt</Base>
 	  <Country variant="en">default</Country>
 	  <Country variant="pl">PL</Country>
-	  <Country variant="en">DK</Country>
-  </XSLfile> -->
+  </XSLfile> 
   
   <!-- <XSLfile name="Wizualizacja wg MF" >C:\Users\Hyperbook\Documents\ZigZak\KSeF\XSL\Custom\MF\FA_3.xslt</XSLfile> -->
-  <XSLfile name="Wizualizacja wg MF" >C:\Users\Hyperbook\Documents\ZigZak\KSeF\Invoice Viewer\XSL\MF\FA_3.xslt</XSLfile>
+  <XSLfile name="Wizualizacja wg MF" >..\..\..\TestData\XSLT\MF\FA_3.xslt</XSLfile>
 	
   <!-- Pola, które można edytować: (nazwy rozdzielaj średnikiem, wstaw go także za ostatnią). Jeżeli pole jest numeryczne - poprzedź jego nazwę "#", np #P_13_1  -->
   <EditableFields>AdresL1;AdresL2;Nazwa;Email;Telefon;IDNabywcy;P_1;P_1M;WZ;P_6;#P_13_1;#P_14_1;PrzyczynaKorekty;OkresFaKorygowanej;NrFaKorygowany;NrKlienta;StopkaFaktury;Klucz;Wartosc;OpisPlatnosci;TerminOpis;Termin;Powod;DataZaplaty;DataZaplatyCzesciowej;P_7;P_7Z;Indeks;IndeksZ;GTIN;GTINZ;PKWiU;PKWiUZ;CN;CNZ;PKOB;PKOBZ;P_8A;P_8AZ;GTU;GTUZ;P_19A;P_19B;P_19C;P_22C;P_22C1;P_22D;P_22D1;P_22BMK;P_22BMD;P_22BK;P_22BNR;P_22BRP;P_22B;P_22B1;P_22B2;P_22B3;P_22B4;P_22BT;WarunkiSkonta;WysokoscSkonta;NrUmowy;DataUmowy;DataZamowienia;NrZamowienia;NrPartiiTowaru;WarunkiDostawy;</EditableFields>
@@ -34,14 +33,14 @@
   <DoNotModify>Podmiot1;//ksf:Informacje[2];//ksf:Informacje[3];</DoNotModify>
   
 	<!-- schemat (wykorzystywany do sprawdzenia zmian wprowadzonych podczas edycji) oraz przestrzeń nazw, którą opisuje   -->
-  <XSDfile>C:\Users\Hyperbook\Documents\ZigZak\KSeF\XSD\FA(3).xsd</XSDfile> <!-- Podaj tylko główny plik. Program sam obsługuje ewentualne odsyłacze do dalszych plików *.xsd -->
+  <XSDfile>..\..\..\TestData\XSD\FA(3).xsd</XSDfile> <!-- Podaj tylko główny plik. Program sam obsługuje ewentualne odsyłacze do dalszych plików *.xsd -->
   <XSDns>http://crd.gov.pl/wzor/2025/06/25/13775/</XSDns>
 
   <!-- <Logo>..\TMH.html</Logo>	--> <!-- logo na wizualizacji zamiast KSeF: ścieżka względem pliku *.exe programu -->
 	
 	<UI>
 		<!-- Poniższe ustawienia są [read-only]-->  
-		<listWidth>105</listWidth>  <!-- szerokość listy faktur (px) [read-only] -->
+		<listWidth>140</listWidth>  <!-- szerokość listy faktur (px) [read-only] -->
 	  
 		<noHTML reversible="1">0</noHTML> 		<!--   1, jeżeli panel z podglądem HTML ma byc schowana (i panel z PDF ma zająć całe okno).  -->
 		<noPDF reversible="1">0</noPDF>		<!--   1, jeżeli panel z podglądem PDF ma byc schowana (i panel z HTML ma zająć całe okno) -->

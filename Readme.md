@@ -11,7 +11,7 @@ Program pracuje w dwóch trybach:
   konwersji (np. przez komponent FromPDF), zmiany statusu plików (`*.xml` / `*.invld` / `*.err`)
   oraz edycji wybranych pól faktury z weryfikacją według schematu XSD;
 - **wsadowym** – bez interakcji z użytkownikiem tworzy wizualizacje PDF/HTML dla wskazanego zbioru
-  plików `*.xml` (argument `toPDF`, `transform`). Przeznaczony do wywoływania z innych programów
+  plików `*.xml` (argument `toPDF`, `toHtml`, `transform`). Przeznaczony do wywoływania z innych programów
   (VBA, harmonogram zadań).
 
 > [!NOTE]
@@ -60,11 +60,13 @@ Program pracuje w dwóch trybach:
 ## Dane testowe
 
 `TestData\invoices\xmls` i `TestData\invoices\pdfs` zawierają 25 przykładowych faktur FA(3)
-(oficjalne przykłady Ministerstwa Finansów). `TestData\XSD` to schematy FA(2)/FA(3),
+(oficjalne przykłady Ministerstwa Finansów) oraz pliki do sprawdzenia przypadków szczególnych w trybie wsadowym
+(`Wielkie_litery.XML`, `Uszkodzony.xml`, `CZYTAJ.txt` – opisuje je ten ostatni). `TestData\XSD` to schematy FA(2)/FA(3),
 a `TestData\XSLT` – arkusze wizualizacji: `Custom\IV*.xslt` (z obsługą edycji, wzorowany na
 Aplikacji Podatnika) oraz `MF\` (oficjalny arkusz MF). `TestData\Config.Test.xml` to konfiguracja
-programu wskazująca na te dane (ścieżki względne do `InvoiceViewer\bin\Debug` lub `\Release`). Foldery `logs\` i `results\` są puste –
-przeznaczone na wyniki uruchomień (ich zawartość jest ignorowana przez git).
+programu wskazująca na te dane (ścieżki względne do `InvoiceViewer\bin\Debug` lub `\Release`). Foldery `logs\` i `batch_results\` są puste
+(ich zawartość jest ignorowana przez git) – przeznaczone na wyniki trybu wsadowego: `logs\` – raporty „krok po kroku”,
+`batch_results\` – pliki PDF.
 
 ## Test trybu wsadowego
 
@@ -72,14 +74,17 @@ Po kompilacji uruchom (z katalogu głównego rozwiązania):
 
 ```powershell
 .\tests\Test-BatchToPdf.ps1                         # kompilacja Debug
-.\tests\Test-BatchToPdf.ps1 -Configuration Release -KeepOutput
+.\tests\Test-BatchToPdf.ps1 -Configuration Release -WithHtml
 ```
 
-Skrypt kopiuje faktury z `TestData\invoices\xmls` do folderu tymczasowego, dokłada przypadki
-szczególne (plik uszkodzony, rozszerzenie `*.XML`, `Thumbs.db`), uruchamia program z argumentem
-`toPDF` i sprawdza, czy powstały wszystkie pliki PDF oraz raporty „krok po kroku” (`*.done`/`*.fail`).
-Konwerter wybiera program: `-HtmlToPdfCmd` (zewnętrzny), `wkhtmltopdf.exe` obok programu
-(jest w `bin\Debug`), w pozostałych przypadkach WebView2.
+Skrypt uruchamia program z argumentem `toPDF` dla faktur z `TestData\invoices\xmls` i sprawdza, czy powstały
+wszystkie pliki PDF oraz raporty „krok po kroku” (`*.done`/`*.fail`), czy pominięty został plik innego typu
+i czy pliki źródłowe pozostały bez zmian. Z przełącznikiem `-WithHtml` uruchamia program drugi raz, z argumentem
+`toHtml` – obok każdego pliku PDF pozostaje plik HTML, z którego ten PDF powstał. Wyniki zapisuje
+w `TestData\invoices\batch_results\` (PDF, HTML) i `TestData\invoices\logs\test-<data-czas>[-html]\` (raporty),
+usuwając przedtem wyniki poprzedniego przebiegu (chyba że podasz `-KeepOutput`). Inny folder na wyniki wskazuje
+parametr `-UseRepository`. Konwerter wybiera program: `-HtmlToPdfCmd` (zewnętrzny), `wkhtmltopdf.exe` obok
+programu, w pozostałych przypadkach WebView2.
 
 ## Najważniejsze argumenty wywołania
 
@@ -87,7 +92,7 @@ Argumenty występują w parach `klucz wartość`, w dowolnej kolejności:
 
 ```
 InvoiceViewer.exe mode editor|viewer|about [config "Config.xml"] [lang pl|en] [open "plik"]
-                  [toPDF "*"|"maska"|@"lista.txt"] [srcDir "..\\"] [dstDir "..\\"]
+                  [toPDF|toHtml "*"|"maska"|@"lista.txt"] [srcDir "..\\"] [dstDir "..\\"]
                   [options "line-breaks;browserUI"] [htmlToPdfCmd "program.exe;args"] ...
 ```
 

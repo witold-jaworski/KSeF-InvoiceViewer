@@ -70,6 +70,7 @@
     <Compile Include="Html2Pdf\Converter.cs" />
     <Compile Include="Html2Pdf\ExProcessor.cs" />
     <Compile Include="Html2Pdf\External.cs" />
+    <Compile Include="Html2Pdf\HtmlOnly.cs" />
     <Compile Include="Html2Pdf\None.cs" />
     <Compile Include="Html2Pdf\WkHtmlToPdf.cs" />
     <Compile Include="Invoice.cs" />

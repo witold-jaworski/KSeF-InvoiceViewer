@@ -19,6 +19,9 @@ namespace InvoiceViewer.Html2Pdf
 		//Tworzy z pliku HTML plik PDF o tej samej nazwie, ale rozszerzeniu *.pdf i w innym folderze 
 		public abstract void Process(string htmlFile);
 
+		//true, jeżeli plik HTML jest wynikiem przetwarzania i nie należy go usuwać (por. HtmlOnly)
+		public virtual bool KeepsHtml => false;
+
 		public void Dispose()
 		{
 			OnDispose();

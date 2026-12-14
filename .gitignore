@@ -30,9 +30,9 @@ packages/
 
 # --- Dane robocze generowane przez program ---
 TestData/invoices/logs/*
-TestData/invoices/results/*
+TestData/invoices/batch_results/*
 !TestData/invoices/logs/.gitkeep
-!TestData/invoices/results/.gitkeep
+!TestData/invoices/batch_results/.gitkeep
 
 # --- Narzędzia pomocnicze (lokalne) ---
 /tools/

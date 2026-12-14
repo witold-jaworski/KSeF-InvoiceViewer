@@ -43,9 +43,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "pdfs", "pdfs", "{D4E20E93-4
 		TestData\invoices\pdfs\FA_3_Przykład_7.pdf = TestData\invoices\pdfs\FA_3_Przykład_7.pdf
 		TestData\invoices\pdfs\FA_3_Przykład_8.pdf = TestData\invoices\pdfs\FA_3_Przykład_8.pdf
 		TestData\invoices\pdfs\FA_3_Przykład_9.pdf = TestData\invoices\pdfs\FA_3_Przykład_9.pdf
+		TestData\invoices\pdfs\Wielkie_litery.pdf = TestData\invoices\pdfs\Wielkie_litery.pdf
 	EndProjectSection
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "results", "results", "{3B6C2B7C-0BF4-219E-CB37-15390E8AD572}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "batch_results", "batch_results", "{3B6C2B7C-0BF4-219E-CB37-15390E8AD572}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "xmls", "xmls", "{EBF4D894-44E6-A658-3A69-64208056DFAF}"
 	ProjectSection(SolutionItems) = preProject
@@ -74,6 +75,9 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "xmls", "xmls", "{EBF4D894-4
 		TestData\invoices\xmls\FA_3_Przykład_7.xml = TestData\invoices\xmls\FA_3_Przykład_7.xml
 		TestData\invoices\xmls\FA_3_Przykład_8.xml = TestData\invoices\xmls\FA_3_Przykład_8.xml
 		TestData\invoices\xmls\FA_3_Przykład_9.xml = TestData\invoices\xmls\FA_3_Przykład_9.xml
+		TestData\invoices\xmls\CZYTAJ.txt = TestData\invoices\xmls\CZYTAJ.txt
+		TestData\invoices\xmls\Uszkodzony.xml = TestData\invoices\xmls\Uszkodzony.xml
+		TestData\invoices\xmls\Wielkie_litery.XML = TestData\invoices\xmls\Wielkie_litery.XML
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "XSD", "XSD", "{540A4579-742C-F3C1-9B6E-E58D6CB14854}"

@@ -85,10 +85,11 @@ podwójny ukośnik (`"C:\Dane\\"`) – inaczej `\"` zostanie potraktowane jako l
 | `toXslt "nazwa:wartość[;nazwa:wartość]"` | Parametry dla arkusza XSLT, np. `toXslt "numer-KSeF:7781464139-20231018-9155AA090E22-97"`. Nazwę od wartości oddziela pierwszy dwukropek (wartość może zawierać dwukropki, ale nie średniki). |
 | `options "opcja[;opcja]"` | Flagi: `line-breaks` (CRLF → `<br/>`), `browserUI` (włącza skróty i menu kontekstowe przeglądarki). |
 | `reset settings` | Ignoruje zapisany stan UI użytkownika (domyślny rozmiar okna z pliku konfiguracji). |
-| `transform "path"` | Tworzy plik HTML dla wskazanego XML (do `<HTMLdir>`) i kończy działanie. Narzędzie do pracy nad XSLT. |
+| `transform "path"` | Tworzy plik HTML dla wskazanego XML (do `<HTMLdir>`) i kończy działanie. Narzędzie do pracy nad XSLT: HTML taki jak w oknie programu (ze skryptem edycji, bez ustawień `<Export>`). |
 | `toPDF "maska"` / `toPDF @"plik"` | Tryb wsadowy: tworzy PDF dla plików z `<XMLdir>` (maska, `*` = wszystkie `*.xml`) lub z listy nazw w pliku tekstowym (`@`). Wymaga `mode viewer`. |
-| `srcDir "path"` | Tylko z `toPDF`: nadpisuje `<XMLdir>`. |
-| `dstDir "path"` | Tylko z `toPDF`: nadpisuje `<HTMLdir>` (folder wynikowy). |
+| `toHtml "maska"` / `toHtml @"plik"` | Jak `toPDF`, ale bez konwersji na PDF: w folderze wynikowym pozostają pliki HTML – te same, z których `toPDF` tworzy PDF (z ustawieniami `<Export>`, bez skryptów). Nie potrzebuje WebView2. Z folderu wynikowego usuwa tylko poprzednie `<nazwa>.html` (`toPDF` usuwa `<nazwa>.*`), więc po `toPDF` można je zapisać obok plików PDF. Nie można go podać razem z `toPDF`. |
+| `srcDir "path"` | Tylko z `toPDF`/`toHtml`: nadpisuje `<XMLdir>`. |
+| `dstDir "path"` | Tylko z `toPDF`/`toHtml`: nadpisuje `<HTMLdir>` (folder wynikowy). |
 | `sid "id"` | Identyfikator sesji dla raportowania „krok po kroku” (`StepfileLogger`). |
 | `htmlToPdfCmd "exe[;[args] ['*html*'] ['*pdf*']]"` | Zewnętrzny konwerter HTML→PDF. Znaczniki `'*html*'`, `'*pdf*'` są dopisywane automatycznie, jeżeli ich brak; apostrofy zamieniane na cudzysłowy. |
 | `localUserDataFolder "path"` | Folder danych WebView2 (domyślnie `%LocalAppData%`; program tworzy w nim `InvoiceViewer\`). |
@@ -138,9 +139,11 @@ Przy `toPDF` program wybiera metodę konwersji (`Html2Pdf.Converter`):
 2. w przeciwnym razie, gdy obok `InvoiceViewer.exe` leży `wkhtmltopdf.exe` → `WkHtmlToPdf`;
 3. w przeciwnym razie – ukryte okno `MainForm` i `WebView2.PrintToPdfAsync()`.
 
+Przy `toHtml` używany jest „procesor” `HtmlOnly` (ta sama pętla `Converter.ToPdf()`, bez konwersji i bez usuwania pliku HTML).
+
 WebView2 nie działa w sesji bez zalogowanego użytkownika (konto SYSTEM, harmonogram zadań –
 `Program.runningAsSystemUser`, `SessionId == 0`). W takim środowisku użyj wkhtmltopdf lub `htmlToPdfCmd`.
-W trybie wsadowym (`toPDF`, `transform`) oraz w sesji bez użytkownika program **nie wyświetla żadnych okien dialogowych**
+W trybie wsadowym (`toPDF`, `toHtml`, `transform`) oraz w sesji bez użytkownika program **nie wyświetla żadnych okien dialogowych**
 (mogłyby zawiesić skrypt uruchomiony z harmonogramu). Błąd, który przerywa działanie (np. konfiguracja, argumenty,
 arkusz XSLT, inicjalizacja WebView2, nieprzechwycony wyjątek), jest zgłaszany na standardowe wyjście, do pliku
 `_InvoiceViewer.fail` w folderze raportów „krok po kroku” (gdy podano `sid`) i kodem wyjścia **1**
@@ -162,7 +165,10 @@ przed właściwym konwerterem), inaczej zapisuje `*.fail`. WebView2: po `PrintTo
 - `%LocalAppData%\InvoiceViewer\` – dane WebView2 (`EBWebView`, ~13–40 MB). Można usunąć – zostaną odtworzone.
 - `%AppData%\InvoiceViewer\UserSettings.xml` – geometria okna, osobno dla każdego pliku konfiguracji.
 - `<HTMLdir>` – tymczasowe HTML/PDF. Przy budowaniu listy faktur program usuwa z niego poprzednie
-  wersje plików dla przetwarzanych dokumentów, a przy zmianie arkusza XSLT – wszystkie pliki.
+  wersje plików dla przetwarzanych dokumentów, a przy zmianie arkusza XSLT – wszystkie pliki `*.html`
+  (tylko pliki; podfoldery i pliki innych typów pozostają). Wyniki trybu wsadowego, które mają być
+  przechowywane, lepiej kierować do osobnego folderu (argument `dstDir`) – interaktywne uruchomienie
+  programu z tą samą konfiguracją usunęłoby pliki PDF wyświetlanych faktur.
 
 ## Wdrożenie (pliki wynikowe)
 

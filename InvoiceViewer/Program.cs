@@ -51,6 +51,7 @@ namespace InvoiceViewer
 		private static StepfileLogger batchLogger; //Wykorzystywany do ewentualnego raportowania "step-by-step" przetwarzania wsadowego
 												   //(por. właściwość BatchLogger)
 		private static bool insertLineBreaks = false; //Czy zamieniać napotkane w wynikowym HTML sekwencje CRLF na </br> ?
+		private static string batchClearExtension = ".*"; //Które pliki <nazwa faktury>.* usuwać z folderu HTMLdir przed przetworzeniem (por. CreateInvoicesList())
 
 		[STAThread]
 		static void Main(string[] args)
@@ -60,9 +61,9 @@ namespace InvoiceViewer
 
 			Args progArgs = new Args(args); //inicjalizacja słownika argumentów programu
 
-			//Tryb wsadowy (toPDF, transform): program nie może wyświetlić żadnego okna dialogowego, bo mógłby "zawisnąć"
+			//Tryb wsadowy (toPDF, toHtml, transform): program nie może wyświetlić żadnego okna dialogowego, bo mógłby "zawisnąć"
 			//(np. uruchomiony ze skryptu przez harmonogram zadań). Ustal to przed czymkolwiek, co może zgłosić błąd:
-			IsBatch = progArgs.ContainsKey("toPDF") || progArgs.ContainsKey("transform");
+			IsBatch = progArgs.ContainsKey("toPDF") || progArgs.ContainsKey("toHtml") || progArgs.ContainsKey("transform");
 			if (progArgs.ContainsKey("sid")) batchSessionId = progArgs["sid"];
 
 			//Wyjątki nieprzechwycone w obsłudze zdarzeń okna (np. inicjalizacja WebView2) i w innych wątkach.
@@ -155,10 +156,15 @@ namespace InvoiceViewer
 					visualSettings.listVisible = false;
 				}
 
-				//Czy program wywołano dla zapisania wsadowego wygenerowania wizualizacji pliku(ów) do PDF?
-				if (progArgs.ContainsKey("toPDF"))
+				//Czy program wywołano dla zapisania wsadowego wygenerowania wizualizacji pliku(ów) do PDF (toPDF) lub HTML (toHtml)?
+				//(toHtml: te same pliki HTML, z których powstają pliki PDF - tylko bez konwersji na PDF)
+				bool toHtml = progArgs.ContainsKey("toHtml");
+				if (toHtml && progArgs.ContainsKey("toPDF"))
+					throw new ArgumentException(Label("Exception.Argument.Exclusive", new Args { { "%arg%", "toPDF" }, { "%arg2%", "toHtml" } }));
+
+				if (progArgs.ContainsKey("toPDF") || toHtml)
 				{
-					invoiceFileMask = progArgs["toPDF"];
+					invoiceFileMask = progArgs[toHtml ? "toHtml" : "toPDF"];
 					if (invoiceFileMask.StartsWith("@"))
 					{
 						//To ścieżka do pliku z listą faktur - obsłużymy ją w CreateInvoicesList()
@@ -183,8 +189,11 @@ namespace InvoiceViewer
 					if (progArgs.ContainsKey("dstDir")) //Ewentualne dstDir nadpisuje na czas wykonywania HTMLdir:
 						SetInConfigFile(config, "HTMLdir", progArgs["dstDir"]);
 
-					//Stwórz konwerter wsadowy (wykorzytuję go trochę jak flagę - gdy nie jest null to znaczy, że wybrano opcję toPDF)
-					converter = new Html2Pdf.Converter(progArgs, serializedSettings);
+					//toHtml: z folderu wynikowego usuwaj tylko poprzednie pliki *.html (aby nie usunąć plików PDF, utworzonych tam wcześniej przez toPDF)
+					if (toHtml) batchClearExtension = ".html";
+
+					//Stwórz konwerter wsadowy (wykorzytuję go trochę jak flagę - gdy nie jest null to znaczy, że wybrano opcję toPDF lub toHtml)
+					converter = new Html2Pdf.Converter(progArgs, serializedSettings, htmlOnly: toHtml);
 				}
 
 				if (progArgs.ContainsKey("toXslt"))
@@ -794,23 +803,21 @@ namespace InvoiceViewer
 		//Czyści tymczasowy folder z plikami *.html
 		//Argumenty:
 		//	path:	opcjonalny: domyślnie: "HTMLDir"
-		//  mask:	opcjonalny: maska plików, które mają być usunięte (domyślnie: "*")
-		private static void ClearTempFolder(string path = null, string mask = "*")
+		//  mask:	opcjonalny: maska plików, które mają być usunięte (domyślnie: "*.html")
+		//Usuwa wyłącznie pliki z tego folderu (bez podfolderów) - dotąd maska "*" usuwała cały folder razem z ewentualnymi podfolderami,
+		//a HTMLdir może wskazywać na folder, w którym użytkownik trzyma także inne dane.
+		private static void ClearTempFolder(string path = null, string mask = "*.html")
 		{
 			if(path == null) path = FilePath("HTMLdir");
 			DirectoryInfo dir = new DirectoryInfo(path);
-			if (mask == "*") //Jak wszystko - to załatw to poprzez usunięcie i ponowne stworzenie folderu
+			if (!dir.Exists)
 			{
-				if (dir.Exists) dir.Delete(true);
 				Directory.CreateDirectory(path);
+				return;
 			}
-			else //Usuń wybrane pliki
+			foreach(var file in dir.GetFiles(mask, SearchOption.TopDirectoryOnly))
 			{
-				foreach(var file in dir.GetFiles(mask))
-				{
-					file.Delete();
-				}
-
+				file.Delete();
 			}
 		}
 		//Pomocnicze: tworzy kolekcję elementów listy faktur (przy okazji generując ich pliki HTML z podglądem)
@@ -847,7 +854,7 @@ namespace InvoiceViewer
 			//Usuń ewentualne poprzednie wersje tych plików z folder roboczego (bo może się tam jeszcze "obijają")
 			foreach (string path in files)
 			{	
-				var fmask = Path.GetFileNameWithoutExtension(path) + ".*";
+				var fmask = Path.GetFileNameWithoutExtension(path) + batchClearExtension; //zwykle: ".*" (toHtml: ".html")
 				ClearTempFolder(path: wrkDir, mask: fmask); //wyczyść te pliki z tymczasowego foldera na nasze pliki HTML)
 			}
 			//Wypełnij listę faktur

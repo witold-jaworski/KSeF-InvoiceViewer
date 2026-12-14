@@ -8,7 +8,7 @@ Z użytkownikiem rozmawiaj po polsku.
 WinForms, .NET Framework 4.8, C# (`InvoiceViewer\InvoiceViewer.csproj`, solucja `KSeF-Viewer.sln`).
 Wizualizacja faktur KSeF (XML FA(2)/FA(3)) przez XSLT → HTML w WebView2. Tryb interaktywny
 (porównanie PDF ↔ wizualizacja, zmiana statusu `*.xml`/`*.invld`/`*.err`, edycja pól z walidacją XSD)
-i wsadowy (`toPDF`, `transform`: XML → HTML/PDF, wywoływany z VBA/harmonogramu).
+i wsadowy (`toPDF`, `toHtml`, `transform`: XML → HTML/PDF, wywoływany z VBA/harmonogramu).
 Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
 
 ## Mapa kodu
@@ -20,7 +20,7 @@ Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
 - `Html2Pdf\` – wsadowe HTML→PDF: `Converter` wybiera `External` (`htmlToPdfCmd`) › `WkHtmlToPdf` (exe obok programu) › WebView2.
 - `StepfileLogger.cs` – raport „krok po kroku” (argument `sid`, `<stepfiles>`).
 - `Labels.xml` – wszystkie teksty UI (`<pl>`, `<en>`); `Config.xml` – przykładowa konfiguracja z komentarzami.
-- `TestData\` – 25 przykładowych faktur FA(3) z oficjalnego API (xmls + pdfs), XSD, XSLT (`Custom\IV*.xslt` = nasz arkusz z edycją; `MF\` = arkusz MF).
+- `TestData\` – 25 przykładowych faktur FA(3) z oficjalnego API (xmls + pdfs) + pliki przypadków szczególnych trybu wsadowego (`xmls\CZYTAJ.txt`), XSD, XSLT (`Custom\IV*.xslt` = nasz arkusz z edycją; `MF\` = arkusz MF).
 
 ## Build / uruchomienie
 
@@ -30,7 +30,9 @@ Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
 Wynik: `InvoiceViewer\bin\Debug\InvoiceViewer.exe`. Bez argumentów pokazuje tylko „O programie”.
 Argumenty debugowania – w `InvoiceViewer.csproj.user` (nie w repo). Test trybu wsadowego: `tests\Test-BatchToPdf.ps1`
 (`-Configuration Debug|Release`; Debug używa wkhtmltopdf, Release – WebView2; konfiguracja `TestData\Config.Test.xml`);
-szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `TestData\invoices\xmls\*.xml`.
+we własnych testach podawaj `-UseRepository` z folderem w `%TEMP%` (domyślnie wyniki trafiają do `TestData\invoices\`
+i nadpisałyby wyniki autora) i usuwaj go po teście;
+szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `TestData\invoices\xmls\*.xml` (bez `Uszkodzony.xml`).
 `Config.xml` zawiera na razie lokalne ścieżki autora – nie zmieniaj ich bez prośby.
 
 ## Zasady
