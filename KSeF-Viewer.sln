@@ -8,6 +8,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{F0729305-1558-FBE1-E67F-101A8C230F92}"
 	ProjectSection(SolutionItems) = preProject
 		docs\TechnicalNotes.md = docs\TechnicalNotes.md
+		docs\Uwagi.txt = docs\Uwagi.txt
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{F65E1670-90B3-45DB-8D1A-5CC6F750359E}"
@@ -29,9 +30,9 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "XSLT", "XSLT", "{D815AEDF-A
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Custom", "Custom", "{44A367F1-BFCC-7763-85CE-2E791986FA0D}"
 	ProjectSection(SolutionItems) = preProject
-		XSLT\Custom\IV.xslt = XSLT\Custom\IV.xslt
 		XSLT\Custom\IV-en.xslt = XSLT\Custom\IV-en.xslt
 		XSLT\Custom\IV-pl.xslt = XSLT\Custom\IV-pl.xslt
+		XSLT\Custom\IV.xslt = XSLT\Custom\IV.xslt
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "images", "images", "{5C3A689E-29C1-6462-0BCE-B1AE34C3A174}"

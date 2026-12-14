@@ -128,8 +128,10 @@ Przykład z komentarzami: `InvoiceViewer\Config.xml`. Główne elementy (wszystk
 
 Uwagi:
 - `HeaderExtraSpace` jest mnożony przez `ScaleFactor`; używa go także eksport do HTML – ustaw 0, gdy nie używasz PDF.
-- `Config.xml` w repozytorium zawiera ścieżki z komputera autora. Do testów użyj `tests\Config.Test.xml` (ścieżki względne do `tests\data\`, `XSLT\` i `XSD\`)
-  przez argument `config`, np. `config ..\..\..\tests\Config.Test.xml`.
+- `Config.xml` w repozytorium wskazuje na dane testowe (`tests\data\`, `XSLT\`, `XSD\`, ścieżki względne do `InvoiceViewer\bin\Debug` lub `\Release`).
+  Własną konfigurację (np. z folderami produkcyjnymi) zapisz w `InvoiceViewer\Config.local.xml` – ten plik jest ignorowany przez git –
+  i wskaż ją argumentem `config`, np. w *Project → Properties → Debug*: `config "..\..\Config.local.xml"`.
+  Test wsadowy używa osobnej konfiguracji `tests\Config.Test.xml` (argument `config`, np. `config ..\..\..\tests\Config.Test.xml`).
 
 ## Tryb wsadowy (HTML → PDF)
 

@@ -1,6 +1,7 @@
 # --- Prywatne pliki autora (nie publikować) ---
 /docs/Uwagi.txt
 /docs/*.lnk
+/InvoiceViewer/Config.local.xml
 
 # --- Robocza kopia instrukcji użytkownika ---
 # "Invoice Viewer.docm" to kopia robocza do redakcji (tryb recenzji);

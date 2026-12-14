@@ -35,7 +35,7 @@ Argumenty debugowania – w `InvoiceViewer.csproj.user` (nie w repo). Test trybu
 we własnych testach podawaj `-UseRepository` z folderem w `%TEMP%` (domyślnie wyniki trafiają do `tests\data\`
 i nadpisałyby wyniki autora) i usuwaj go po teście;
 szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `tests\data\xmls\*.xml` (bez `Uszkodzony.xml`).
-`Config.xml` zawiera na razie lokalne ścieżki autora – nie zmieniaj ich bez prośby.
+`Config.xml` (w repo) wskazuje na dane testowe; lokalna konfiguracja autora to `InvoiceViewer\Config.local.xml` (ignorowana, używana przez argument `config` w `csproj.user`) – nie zmieniaj jej bez prośby i nie przenoś jej ścieżek do `Config.xml`.
 
 ## Zasady
 

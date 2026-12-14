@@ -1,13 +1,11 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <!-- Plik konfiguracyjny dla programu InvoiceViewer.exe (pełni też rolę zasobów programu, stąd przy niektórych elementach komentarze "nie zmieniaj") -->
 <config>
-  <!-- Folder z plikami przetworzonymi przez FromPDF (*.xml, *.invld, *.err), które sa wyświetlane na liście 
-  <XMLdir>C:\Users\Hyperbook\Documents\ZigZak\KSeF\FromPDF\2.x\Result\</XMLdir> -->
-		 <XMLdir>..\..\..\tests\data\xmls\</XMLdir> <!---->
+  <!-- Folder z plikami przetworzonymi przez FromPDF (*.xml, *.invld, *.err), które sa wyświetlane na liście -->
+  <XMLdir>..\..\..\tests\data\xmls\</XMLdir>
 	
-  <!-- Folder ze źródłowymi plikami PDF (ich nazwy muszą odpowiadać plikom z XMLdir) 
-  <PDFdir>C:\Users\Hyperbook\Documents\ZigZak\KSeF\FromPDF\2.x\Source\</PDFdir> -->
-		 <PDFdir>..\..\..\tests\data\pdfs\</PDFdir> <!-- -->
+  <!-- Folder ze źródłowymi plikami PDF (ich nazwy muszą odpowiadać plikom z XMLdir) -->
+  <PDFdir>..\..\..\tests\data\pdfs\</PDFdir>
 	
   <!-- Folder na tymczasowe pliki *.html, wygenerowane z plików z folderu XMLdir -->
   <HTMLdir>%temp%\InvoiceViewer\</HTMLdir>
@@ -17,14 +15,12 @@
   <stepfilesEncode>windows-1250</stepfilesEncode>
 	
   <!-- arkusze transformacji (wizualizacja faktury KSeF w HTML). Ustawione na liście w takiej kolejności, jak tutaj. Pierwszy z nich jest domyślny -->
-  <!--<XSLfile name="Aplikacja Podatnika" editable="1">C:\Users\Hyperbook\Documents\ZigZak\KSeF\XSL\Custom\IV.xslt</XSLfile> -->
-   <XSLfile name="Aplikacja Podatnika" editable="1">
+  <XSLfile name="Aplikacja Podatnika" editable="1">
 	  <Base>..\..\..\XSLT\Custom\IV.xslt</Base>
 	  <Country variant="en">default</Country>
 	  <Country variant="pl">PL</Country>
   </XSLfile> 
   
-  <!-- <XSLfile name="Wizualizacja wg MF" >C:\Users\Hyperbook\Documents\ZigZak\KSeF\XSL\Custom\MF\FA_3.xslt</XSLfile> -->
   <XSLfile name="Wizualizacja wg MF" >..\..\..\XSLT\MF\FA_3.xslt</XSLfile>
 	
   <!-- Pola, które można edytować: (nazwy rozdzielaj średnikiem, wstaw go także za ostatnią). Jeżeli pole jest numeryczne - poprzedź jego nazwę "#", np #P_13_1  -->
