@@ -73,6 +73,11 @@ namespace InvoiceViewer
 			Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
 			Application.ThreadException += OnThreadException;
 			AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
+
+			//Tryb interaktywny: ponowne uruchomienie z identycznymi argumentami (np. podwójne kliknięcie, gdy program długo się ładuje)
+			//tylko wysuwa na wierzch okno pierwszej instancji i kończy działanie - niczego nie usuwając z HTMLdir (por. SingleInstance.cs)
+			bool aboutOnly = args.Length == 0 || (progArgs.ContainsKey("mode") && progArgs["mode"] == "about");
+			if (!IsBatch && !aboutOnly && !SingleInstance.Acquire(args)) return;
 									   //Ustawienia:
 			SerializableSettings serializedSettings = null;
 			//Domyślne ustawienia okna:
@@ -271,7 +276,9 @@ namespace InvoiceViewer
 				{
 					ClearTempFolderIfSingleInstance(); //przed sesją: np. pliki pozostawione przez przerwaną sesję
 					/* --------------------- wyświetlenie głownego okna programu --------------------- */
-					Application.Run(new MainForm(CreateInvoicesList(invoiceFileMask, isBatch: visualSettings.printToPDF), serializedSettings, visualSettings));
+					var mainForm = new MainForm(CreateInvoicesList(invoiceFileMask, isBatch: visualSettings.printToPDF), serializedSettings, visualSettings);
+					if (!IsBatch) mainForm.Shown += (sender, e) => SingleInstance.ListenForActivation(mainForm);
+					Application.Run(mainForm);
 					//Application.Run(new TestForm());
 					ClearTempFolderIfSingleInstance(); //po sesji (okno i przeglądarki WebView2 są już zamknięte)
 				}

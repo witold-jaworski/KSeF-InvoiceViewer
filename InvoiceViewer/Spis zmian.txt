@@ -278,6 +278,10 @@ Okno programu i ustawienia użytkownika:
 - sesja interaktywna przy starcie i po zamknięciu okna usuwa z folderu <HTMLdir> pliki *.html (podglądy faktur), o ile w tej samej sesji Windows
   nie działa inna instancja programu (dotąd pliki faktur, które zniknęły z <XMLdir>, gromadziły się tam bez końca). <HTMLdir> powinien więc być
   lokalnym folderem przeznaczonym wyłącznie na pliki tymczasowe programu - najlepiej podfolderem %temp%.
+- ponowne uruchomienie programu w trybie interaktywnym z identycznymi argumentami (w tej samej sesji Windows) tylko wysuwa na wierzch
+  (i przywraca, gdy jest zminimalizowane) okno już działającej instancji i kończy działanie. Dotąd - np. po podwójnym kliknięciu
+  w przycisk front-endu, gdy program długo się ładował - otwierały się dwa okna, a druga instancja usuwała przy starcie pliki HTML
+  pierwszej (komunikat o braku pliku). Wywołania z innymi argumentami działają jak dotąd. (nowa klasa SingleInstance.cs)
 
 Edycja:
 - pola liczbowe (#): wartość jest zapisywana jako decimal (bez błędów zaokrągleń i zapisu wykładniczego), bez odstępów (także &nbsp;). Niepoprawna liczba jest zapisywana tak,
@@ -303,4 +307,4 @@ Konfiguracja i inne:
   (wtedy sprawdza, czy program je pominął)
 
 Zmienione moduły: Program.cs, MainForm.cs, Invoice.cs, SerializableSettings.cs, Html2Pdf\Converter.cs, Html2Pdf\ExProcessor.cs, Html2Pdf\External.cs, Html2Pdf\WkHtmlToPdf.cs,
-Html2Pdf\HtmlOnly.cs (nowy), Labels.xml, Config.xml, InvoiceViewer.csproj, packages.config
+Html2Pdf\HtmlOnly.cs (nowy), SingleInstance.cs (nowy), Labels.xml, Config.xml, InvoiceViewer.csproj, packages.config

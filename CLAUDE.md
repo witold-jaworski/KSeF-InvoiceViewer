@@ -35,6 +35,7 @@ Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
 - `SerializableSettings.cs` – `Config.xml` (read-only) + `%AppData%\InvoiceViewer\UserSettings.xml`; ustawienia druku.
 - `Html2Pdf\` – wsadowe HTML→PDF: `Converter` wybiera `External` (`htmlToPdfCmd`) › `WkHtmlToPdf` (exe obok programu) › WebView2.
 - `StepfileLogger.cs` – raport „krok po kroku” (argument `sid`, `<stepfiles>`).
+- `SingleInstance.cs` – tryb interaktywny: drugie uruchomienie z identycznymi argumentami tylko wysuwa okno pierwszej instancji (podwójne kliknięcie w front-endzie).
 - `Labels.xml` – wszystkie teksty UI (`<pl>`, `<en>`); `Config.xml` – przykładowa konfiguracja z komentarzami.
 - `XSD\`, `XSLT\` – schematy i arkusze (`XSLT\Custom\IV*.xslt` = nasz arkusz z edycją; `XSLT\MF\` = arkusz MF).
 - `tests\data\` – 25 przykładowych faktur FA(3) z oficjalnego API (xmls + pdfs) + pliki przypadków szczególnych trybu wsadowego (`xmls\CZYTAJ.txt`); `logs\`, `batch_results\` – wyniki (ignorowane). Celowo nie ma go w Solution Explorer.

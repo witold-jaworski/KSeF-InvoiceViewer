@@ -33,6 +33,7 @@ Projekt `InvoiceViewer` (WinForms, .NET Framework 4.8, `WinExe`). Główne klasy
 | `Html2Pdf.Converter` | `Html2Pdf\Converter.cs` | Wsadowa konwersja HTML→PDF bez okna programu. Dobiera „procesor” (`ExProcessor`). |
 | `Html2Pdf.ExProcessor` | `Html2Pdf\ExProcessor.cs` | Abstrakcyjna klasa bazowa procesorów; raportuje wynik do `StepfileLogger`. Implementacje: `WkHtmlToPdf`, `External`, `HtmlOnly` (argument `toHtml`: wynikiem jest sam plik HTML), `None` (tylko zgłasza błąd dla każdego pliku). |
 | `StepfileLogger` | `StepfileLogger.cs` | Raportowanie „krok po kroku” postępu zadania wsadowego (pliki w folderze `<stepfiles>`). Współpracuje z klasą `StepwiseBatch` w kodzie VBA programu Connector. |
+| `SingleInstance` | `SingleInstance.cs` | Tryb interaktywny: ponowne uruchomienie z identycznymi argumentami w tej samej sesji Windows (nazwany `Mutex` `Local\InvoiceViewer-<skrót ścieżki programu i argumentów>`) tylko wysuwa na wierzch okno pierwszej instancji (nazwane zdarzenie `…-activate`) i kończy działanie. |
 | `AboutBox` | `AboutBox.cs` | Okno „O programie” – dane pobiera z atrybutów zestawu (`Properties\AssemblyInfo.cs`). |
 
 Teksty interfejsu są w `Labels.xml` (element = klucz, elementy potomne `<pl>`, `<en>`), pobierane przez
