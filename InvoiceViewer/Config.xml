@@ -12,7 +12,8 @@
 	
   <!-- opcjonalny folder na pliki z komunikatami o przetworzeniu kolejnych kroków zadania wsadowego -->
   <stepfiles>..\..\..\tests\data\logs\</stepfiles>
-  <stepfilesEncode>windows-1250</stepfilesEncode>
+  <!--  encoding w przetwarzanych plikach: tak wejściowych (poleceń w toPDF), jak i wyjściowych (logów)  -->
+  <filesEncode>windows-1250</filesEncode> 
 	
   <!-- arkusze transformacji (wizualizacja faktury KSeF w HTML). Ustawione na liście w takiej kolejności, jak tutaj. Pierwszy z nich jest domyślny -->
   <XSLfile name="Aplikacja Podatnika" editable="1">
@@ -66,14 +67,17 @@
 		 i zapisuje obok plik *.err o tej samej nazwie, utworzony wg tego wzoru (na liście jest widoczny jako "błędny").
 		 Pola {}: {nazwa} - wartość elementu z tego pliku, {Label.nazwa} - etykieta z Labels.xml (w aktualnym języku),
 		 {*errno*}, {*message*} - wartości ustalane przez program. Odstępy na początku i końcu linii tekstu są pomijane, a linie - łączone w jedną.
+		 Wzór musi być ujęty w sekcję CDATA (jest wczytywany jako XML dopiero po wypełnieniu pól {}).
 		 Usuń ten element, jeżeli program ma tylko wyświetlać przy starcie listę plików, których nie udało się wczytać. -->
 	<ImportErrorTemplate>
+		<![CDATA[
 		<Faktura xmlns="{XSDns}">	<!-- tu jest wstawiana wartość <XSDns> -->
 			<Error xmlns="" number="{*errno*}">	<!-- tu jest wstawiany numer błędu, jaki otrzymał program (hex) -->
 				<Source>{Label.OnReading}</Source> <!-- tekst stały: tu wstaw etykietę z Labels.xml (w aktualnym języku) - np. "Wczytywanie faktury" -->
 				<Description>{Label.BadFileMessagePrefix} {*message*} {Label.BadFileMessageSuffix}</Description><!-- tekst komunikatu o błędzie - taki, jaki program odczytał z obiektu Exception (kolejne linie tekstu są łączone w jedną, rozdzielone spacją) -->
 			</Error>
 		</Faktura>
+		]]>
 	</ImportErrorTemplate>
 	
 	<!-- Ustawienia eksportu do PDF -->

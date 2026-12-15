@@ -384,9 +384,9 @@ namespace InvoiceViewer
 					throw new ArgumentException(Label(problemLabel, new Args { { "%arg%", problemArg } }));
 			}
 
-			//Pomocniczy konstruktor: Tworzy parę klucz : wartość z tekstu, który stara się zinterpretować
+			//Pomocniczy konstruktor: Tworzy pary klucz : wartość z tekstu, który stara się zinterpretować
 			//Argumenty
-			//	values: tekst w postaci:	nazwa:wartość[;wartość]
+			//	values: tekst w postaci:	klucz:wartość[;klucz:wartość]
 			public Args(string values) : base()
 			{
 				string[] pairs = values.Split(';');
@@ -929,12 +929,18 @@ namespace InvoiceViewer
 			if (File.Exists(badPath) || File.Exists(errPath)) return null;
 
 			//Przygotuj dokument (zanim zmienimy cokolwiek w folderze): szablon bez komentarzy, z wypełnionymi polami {}
-			var copy = template.CloneNode(true);
-			foreach (XmlNode comment in copy.SelectNodes(".//comment()")) comment.ParentNode.RemoveChild(comment);
-			string text = Regex.Replace(copy.InnerXml, @"\{([^{}]+)\}",
-										m => SecurityElement.Escape(ImportErrorField(m.Groups[1].Value, xmlEx)));
+			//Szablon to tekst XML w obowiązkowej sekcji CDATA (aby plik konfiguracji był czytelny w przeglądarce). Tekst jest wczytywany
+			//jako XML dopiero po wypełnieniu pól {} - przed tym nie jest poprawnym XML (np. przestrzeń nazw xmlns="{XSDns}").
+			if (template.SelectSingleNode("*") != null || !template.ChildNodes.OfType<XmlCDataSection>().Any())
+			{
+#pragma warning disable CS0618 // Type or member is obsolete
+				throw new ConfigurationException("<ImportErrorTemplate> must contain the template in a CDATA section: <![CDATA[ ... ]]> ('" + ConfigFileName + "')");
+#pragma warning restore CS0618 // Type or member is obsolete
+			}
+			string text = Regex.Replace(template.InnerText, @"<!--.*?-->", "", RegexOptions.Singleline); //bez komentarzy
+			text = Regex.Replace(text, @"\{([^{}]+)\}", m => SecurityElement.Escape(ImportErrorField(m.Groups[1].Value, xmlEx)));
 			var doc = new XmlDocument();
-			doc.LoadXml(text);
+			doc.LoadXml(text.Trim());
 			//Usuń wcięcia z pliku konfiguracji: odstępy na początku i końcu każdej linii, puste linie. Pozostałe linie łączymy w jedną,
 			//rozdzielając je spacją (żółty panel komunikatu ma miejsce na dwa wiersze i sam zawija w nich tekst)
 			foreach (XmlNode node in doc.SelectNodes("//text()"))
@@ -1019,11 +1025,11 @@ namespace InvoiceViewer
 		}
 
 		//Zwraca nazwę kodowania plików tekstowych: listy faktur (toPDF @plik) i raportów "krok po kroku" (np. "windows-1250").
-		//Element konfiguracji to <stepfilesEncode> (tej nazwy używa program Connector).
-		//Dla zgodności z wcześniejszymi plikami konfiguracji akceptowana jest także stara nazwa <filesEncode>. Domyślnie: "utf-8"
+		//Element konfiguracji to <filesEncode> (tej nazwy używają konfiguracje produkcyjne).
+		//Akceptowana jest także nazwa <stepfilesEncode> (używana przez chwilę w wersji 1.3.10). Domyślnie: "utf-8"
 		private static string FilesEncoding()
 		{
-			return Cnf("stepfilesEncode", defaultValue: Cnf("filesEncode", defaultValue: "utf-8"));
+			return Cnf("filesEncode", defaultValue: Cnf("stepfilesEncode", defaultValue: "utf-8"));
 		}
 	}
 }

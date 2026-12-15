@@ -242,7 +242,7 @@ Tryb wsadowy (toPDF):
 - wspólna kontrola wyniku wszystkich konwerterów (ExProcessor.IsCompletePdf): plik PDF musi być zamknięty przez konwerter, zaczynać się od "%PDF-" i mieć znacznik "%%EOF".
   Przed konwersją usuwany jest ewentualny stary plik PDF o tej samej nazwie. Konwerter zewnętrzny (htmlToPdfCmd): kod wyjścia 0 już nie wystarcza - program czeka na kompletny
   PDF co najwyżej Export/CLI/Timeout/IdleSeconds. wkhtmltopdf: program czeka na kompletny plik, a nie tylko na jego pojawienie się.
-- kodowanie listy @plik i raportów "krok po kroku": element konfiguracji <stepfilesEncode> (dla zgodności akceptowana jest też nazwa <filesEncode>, opisana dotąd w instrukcji)
+- kodowanie listy @plik i raportów "krok po kroku": element konfiguracji <filesEncode> (akceptowana jest też nazwa <stepfilesEncode>)
 - brak elementu <stepfiles> w konfiguracji oznacza po prostu brak raportów (dotąd błąd)
 - tryb wsadowy (toPDF, transform) nigdy nie wyświetla okien dialogowych (dotąd błąd konfiguracji, argumentów itp. pokazywał MessageBox, jeżeli program nie działał
   w sesji bez użytkownika - co mogło zawiesić skrypt uruchomiony z harmonogramu). Błąd, który przerywa działanie, trafia na standardowe wyjście, do pliku
@@ -265,7 +265,7 @@ Okno programu i ustawienia użytkownika:
 - uszkodzony UserSettings.xml jest usuwany, a program startuje jak przy pierwszym uruchomieniu
 - komunikat, gdy przy eksporcie (Zapisz/Kopiuj/Wyślij jako PDF) nie udało się utworzyć pliku PDF
 - nowy element konfiguracji <ImportErrorTemplate> (opcjonalny): uszkodzony plik X.xml (błąd składni XML) zamiast ostrzeżenia przy starcie
-  dostaje rozszerzenie X.bad, a obok program zapisuje plik X.err, utworzony wg tego szablonu (pola {nazwa elementu konfiguracji}, {Label.xxx},
+  dostaje rozszerzenie X.bad, a obok program zapisuje plik X.err, utworzony wg tego szablonu (tekst XML w obowiązkowej sekcji CDATA; pola {nazwa elementu konfiguracji}, {Label.xxx},
   {*errno*}, {*message*}). Na liście jest on widoczny jako "błędny", z przyczyną w żółtym panelu (obok oryginału PDF). Tylko w trybie
   interaktywnym i tylko dla plików *.xml; gdy X.bad lub X.err już istnieje - ostrzeżenie jak dotąd. Bez tego elementu - działanie bez zmian.
   (nowe teksty Label.OnReading, Label.BadFileMessagePrefix, Label.BadFileMessageSuffix w Labels.xml)

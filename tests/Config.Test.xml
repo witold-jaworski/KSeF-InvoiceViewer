@@ -14,7 +14,7 @@
 	
   <!-- opcjonalny folder na pliki z komunikatami o przetworzeniu kolejnych kroków zadania wsadowego -->
   <stepfiles>..\..\..\tests\data\logs\</stepfiles>
-  <stepfilesEncode>windows-1250</stepfilesEncode>
+  <filesEncode>windows-1250</filesEncode>
 	
   <!-- arkusze transformacji (wizualizacja faktury KSeF w HTML). Ustawione na liście w takiej kolejności, jak tutaj. Pierwszy z nich jest domyślny -->
   <XSLfile name="Aplikacja Podatnika" editable="1">..\..\..\XSLT\Custom\IV.xslt</XSLfile>
