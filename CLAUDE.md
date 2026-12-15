@@ -11,6 +11,22 @@ Wizualizacja faktur KSeF (XML FA(2)/FA(3)) przez XSLT → HTML w WebView2. Tryb 
 i wsadowy (`toPDF`, `toHtml`, `transform`: XML → HTML/PDF, wywoływany z VBA/harmonogramu).
 Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
 
+## Kontekst użycia (kto wywołuje program)
+
+- **Connector** – program autora: plik Access `*.accdb` z kodem VBA (bez tabel operacyjnych; jego publiczne procedury
+  wywołują aplikacje Accessa pełniące rolę front-endu). Uruchamia InvoiceViewer w trybie wsadowym (`toPDF`/`toHtml`) – zawsze
+  z `srcDir` i `dstDir`, często z `sid` (+ `<stepfiles>`); kod wyjścia 1 = błąd. Działa u autora i u Klientów od ok. roku –
+  nazwy argumentów i elementów konfiguracji to kontrakt z Connectorem: nie zmieniaj ich (najwyżej dodaj alias), zmiany zachowania
+  oznaczaj w `Spis zmian.txt` jako „UWAGA”. Kodowanie plików: element `<filesEncode>` (`<stepfilesEncode>` to tylko alias).
+- **Harmonogram zadań** z opcją „uruchom niezależnie od tego, czy użytkownik jest zalogowany” – zadanie działa na innym
+  (systemowym) koncie: inna sesja Windows, inny `%temp%` (sprawdzone u autora i u Klientów).
+- **Użytkownicy** – tryb interaktywny (`mode editor|viewer`), każdy z własnym `<HTMLdir>` (zalecany podfolder `%temp%`).
+  Sesja interaktywna, gdy jest jedyną instancją w swojej sesji Windows, usuwa z `<HTMLdir>` pliki `*.html`.
+- **Praca nad arkuszem `IV.xslt`** (osobny projekt w Eclipse) – narzędzie zewnętrzne wywołuje np.:
+  `transform "${selected_resource_name}" config "...\Classic.config.xml" toXslt "opisy-na-dole:1" options line-breaks`
+  (warianty różnią się językiem lub wartościami `toXslt`). `transform` ma działać jak dotąd: wynik w `<HTMLdir>` tej konfiguracji,
+  bez `dstDir` i bez sprzątania folderu.
+
 ## Mapa kodu
 
 - `Program.cs` – `Main()` (argumenty w parach `klucz wartość`, klasa `Program.Args`), konfiguracja, `Program.Layout` (XSLT), metody statyczne (`XmlToHtmlString`, `FullPath`, `Label`, `Cnf`, `UserDataPath`).

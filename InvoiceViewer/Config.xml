@@ -7,7 +7,9 @@
   <!-- Folder ze źródłowymi plikami PDF (ich nazwy muszą odpowiadać plikom z XMLdir) -->
   <PDFdir>..\..\..\tests\data\pdfs\</PDFdir>
 	
-  <!-- Folder na tymczasowe pliki *.html, wygenerowane z plików z folderu XMLdir -->
+  <!-- Folder na tymczasowe pliki *.html, wygenerowane z plików z folderu XMLdir. Ma to być lokalny folder wyłącznie na pliki tymczasowe programu
+       (najlepiej podfolder %temp%): sesja interaktywna przy starcie i po zamknięciu usuwa z niego wszystkie pliki *.html (o ile nie działa
+       inna instancja programu). Tryb wsadowy (toPDF, toHtml) zapisuje wyniki w folderze podanym w obowiązkowym argumencie dstDir. -->
   <HTMLdir>%temp%\InvoiceViewer\</HTMLdir>
 	
   <!-- opcjonalny folder na pliki z komunikatami o przetworzeniu kolejnych kroków zadania wsadowego -->

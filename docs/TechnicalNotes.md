@@ -100,7 +100,7 @@ podwójny ukośnik (`"C:\Dane\\"`) – inaczej `\"` zostanie potraktowane jako l
 | `toPDF "maska"` / `toPDF @"plik"` | Tryb wsadowy: tworzy PDF dla plików z `<XMLdir>` (maska, `*` = wszystkie `*.xml`) lub z listy nazw w pliku tekstowym (`@`). Wymaga `mode viewer`. |
 | `toHtml "maska"` / `toHtml @"plik"` | Jak `toPDF`, ale bez konwersji na PDF: w folderze wynikowym pozostają pliki HTML – te same, z których `toPDF` tworzy PDF (z ustawieniami `<Export>`, bez skryptów). Nie potrzebuje WebView2. Z folderu wynikowego usuwa tylko poprzednie `<nazwa>.html` (`toPDF` usuwa `<nazwa>.*`), więc po `toPDF` można je zapisać obok plików PDF. Nie można go podać razem z `toPDF`. |
 | `srcDir "path"` | Tylko z `toPDF`/`toHtml`: nadpisuje `<XMLdir>`. |
-| `dstDir "path"` | Tylko z `toPDF`/`toHtml`: nadpisuje `<HTMLdir>` (folder wynikowy). |
+| `dstDir "path"` | Obowiązkowy z `toPDF`/`toHtml` (folder wynikowy; zastępuje `<HTMLdir>`, który jest folderem na pliki tymczasowe sesji interaktywnych). Brak: błąd, kod wyjścia 1. |
 | `sid "id"` | Identyfikator sesji dla raportowania „krok po kroku” (`StepfileLogger`). |
 | `htmlToPdfCmd "exe[;[args] ['*html*'] ['*pdf*']]"` | Zewnętrzny konwerter HTML→PDF. Znaczniki `'*html*'`, `'*pdf*'` są dopisywane automatycznie, jeżeli ich brak; apostrofy zamieniane na cudzysłowy. |
 | `localUserDataFolder "path"` | Folder danych WebView2 (domyślnie `%LocalAppData%`; program tworzy w nim `InvoiceViewer\`). |
@@ -133,7 +133,7 @@ Główne elementy (wszystkie z kontenera `<config>`):
 |---|---|
 | `<XMLdir>` | Folder z dokumentami `*.xml`/`*.invld`/`*.err`. Zakończ `\`. |
 | `<PDFdir>` | Folder z oryginałami PDF (te same nazwy plików). Zakończ `\`. |
-| `<HTMLdir>` | Folder na tymczasowe pliki HTML/PDF (tworzony, jeżeli nie istnieje). Dozwolone `%zmienne%`. |
+| `<HTMLdir>` | Folder na tymczasowe pliki HTML (tworzony, jeżeli nie istnieje). Dozwolone `%zmienne%`. Lokalny folder wyłącznie na pliki tymczasowe programu, najlepiej podfolder `%temp%` (program usuwa z niego pliki `*.html` – por. [Pliki i foldery robocze](#pliki-i-foldery-robocze)). |
 | `<StampedDir>` | Opcjonalny: PDF-y „ostemplowane” kodami QR; jeżeli istnieje plik bieżącej faktury, eksport używa go zamiast generować PDF. |
 | `<XSLfile name="…" editable="0\|1">` | Arkusz transformacji (może wystąpić wiele razy – lista wyboru nad panelem HTML). Wariant wielojęzyczny: elementy potomne `<Base>` i `<Country variant="en">default</Country>`, `<Country variant="pl">PL</Country>`… |
 | `<XSDfile>`, `<XSDns>` | Schemat (tylko główny plik) i przestrzeń nazw – do walidacji przy edycji. |
@@ -186,11 +186,13 @@ przed właściwym konwerterem), inaczej zapisuje `*.fail`. WebView2: po `PrintTo
 
 - `%LocalAppData%\InvoiceViewer\` – dane WebView2 (`EBWebView`, ~13–40 MB). Można usunąć – zostaną odtworzone.
 - `%AppData%\InvoiceViewer\UserSettings.xml` – geometria okna, osobno dla każdego pliku konfiguracji.
-- `<HTMLdir>` – tymczasowe HTML/PDF. Przy budowaniu listy faktur program usuwa z niego poprzednie
+- `<HTMLdir>` – tymczasowe pliki HTML (podglądy faktur). Przy budowaniu listy faktur program usuwa z niego poprzednie
   wersje plików dla przetwarzanych dokumentów, a przy zmianie arkusza XSLT – wszystkie pliki `*.html`
-  (tylko pliki; podfoldery i pliki innych typów pozostają). Wyniki trybu wsadowego, które mają być
-  przechowywane, lepiej kierować do osobnego folderu (argument `dstDir`) – interaktywne uruchomienie
-  programu z tą samą konfiguracją usunęłoby pliki PDF wyświetlanych faktur.
+  (tylko pliki; podfoldery i pliki innych typów pozostają). Sesja interaktywna usuwa wszystkie pliki `*.html`
+  także przy starcie i po zamknięciu okna, o ile w tej samej sesji Windows nie działa inna instancja programu
+  (`Program.ClearTempFolderIfSingleInstance()`; zadania wsadowe z harmonogramu działają na innym koncie, z innym `%temp%`).
+  Dlatego `toPDF`/`toHtml` wymagają folderu wynikowego `dstDir`. `transform` zapisuje wynik w `<HTMLdir>` swojej
+  konfiguracji i nie sprząta całego folderu (usuwa tylko poprzednią wersję tego pliku) – przy pracy nad XSLT używaj konfiguracji z osobnym `<HTMLdir>`.
 
 ## Wdrożenie (pliki wynikowe)
 

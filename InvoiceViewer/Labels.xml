@@ -261,6 +261,10 @@
 		<pl>Argumentów '%arg%' i '%arg2%' nie można podać jednocześnie</pl>
 		<en>The arguments '%arg%' and '%arg2%' cannot be used together</en>
 	</Exception.Argument.Exclusive>
+	<Exception.Argument.Required> <!-- argumenty: %arg% - brakujący argument, %arg2% - argument, który go wymaga -->
+		<pl>Brak argumentu '%arg%' (jest obowiązkowy dla argumentu '%arg2%')</pl>
+		<en>Missing argument '%arg%' (it is required by the argument '%arg2%')</en>
+	</Exception.Argument.Required>
 	<Exception.Invoice.UnknownExtension> <!-- argumenty: %fname% - nazwa pliku -->
 		<pl>Nieobsługiwany typ pliku: '%fname%'</pl>
 		<en>Unsupported file type: '%fname%'</en>

@@ -166,6 +166,10 @@ namespace InvoiceViewer
 
 				if (progArgs.ContainsKey("toPDF") || toHtml)
 				{
+					//Folder wynikowy jest obowiązkowy: HTMLdir jest folderem na pliki tymczasowe sesji interaktywnych (które go sprzątają)
+					if (!progArgs.ContainsKey("dstDir"))
+						throw new ArgumentException(Label("Exception.Argument.Required", new Args { { "%arg%", "dstDir" }, { "%arg2%", toHtml ? "toHtml" : "toPDF" } }));
+
 					invoiceFileMask = progArgs[toHtml ? "toHtml" : "toPDF"];
 					if (invoiceFileMask.StartsWith("@"))
 					{
@@ -265,9 +269,11 @@ namespace InvoiceViewer
 				}
 				else
 				{
+					ClearTempFolderIfSingleInstance(); //przed sesją: np. pliki pozostawione przez przerwaną sesję
 					/* --------------------- wyświetlenie głownego okna programu --------------------- */
 					Application.Run(new MainForm(CreateInvoicesList(invoiceFileMask, isBatch: visualSettings.printToPDF), serializedSettings, visualSettings));
 					//Application.Run(new TestForm());
+					ClearTempFolderIfSingleInstance(); //po sesji (okno i przeglądarki WebView2 są już zamknięte)
 				}
 			}
 			catch (Exception ex)
@@ -822,6 +828,39 @@ namespace InvoiceViewer
 				file.Delete();
 			}
 		}
+		//Tryb interaktywny: usuwa z folderu HTMLdir pliki *.html (podglądy faktur), o ile w tej samej sesji Windows nie działa
+		//inna instancja programu (mogłaby z nich właśnie korzystać). Zadania wsadowe z harmonogramu działają na innym koncie
+		//(inna sesja, inny %temp%), a w trybie wsadowym toPDF/toHtml folder wynikowy (dstDir) jest obowiązkowy.
+		//Argument transform zapisuje wynik w HTMLdir swojej konfiguracji i nie sprząta całego folderu (por. CLAUDE.md).
+		//Błędy są ignorowane (sprzątanie nie jest krytyczne - np. plik może być jeszcze zajęty).
+		private static void ClearTempFolderIfSingleInstance()
+		{
+			if (IsBatch) return;
+			try
+			{
+				if (!AnotherInstanceRunning()) ClearTempFolder();
+			}
+			catch (Exception) { }
+		}
+
+		//Pomocnicza: zwraca true, gdy w tej samej sesji Windows działa inna instancja tego programu.
+		//(Process.GetProcessesByName to jedna "migawka" listy procesów: kilka milisekund)
+		private static bool AnotherInstanceRunning()
+		{
+			using (var current = Process.GetCurrentProcess())
+			{
+				var others = Process.GetProcessesByName(current.ProcessName);
+				try
+				{
+					return others.Any(p => p.Id != current.Id && p.SessionId == current.SessionId);
+				}
+				finally
+				{
+					foreach (var p in others) p.Dispose();
+				}
+			}
+		}
+
 		//Pomocnicze: tworzy kolekcję elementów listy faktur (przy okazji generując ich pliki HTML z podglądem)
 		//Argumenty:
 		//	fileMask:	opcjonalny: nazwa pliku (bez ścieżki) - domyślnie: * (wszystkie)

@@ -99,7 +99,7 @@ Argumenty występują w parach `klucz wartość`, w dowolnej kolejności:
 
 ```
 InvoiceViewer.exe mode editor|viewer|about [config "Config.xml"] [lang pl|en] [open "plik"]
-                  [toPDF|toHtml "*"|"maska"|@"lista.txt"] [srcDir "..\\"] [dstDir "..\\"]
+                  [toPDF|toHtml "*"|"maska"|@"lista.txt" [srcDir "..\\"] dstDir "..\\"]
                   [options "line-breaks;browserUI"] [htmlToPdfCmd "program.exe;args"] ...
 ```
 

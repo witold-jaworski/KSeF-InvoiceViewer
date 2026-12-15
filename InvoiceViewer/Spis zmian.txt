@@ -254,6 +254,9 @@ Tryb wsadowy (toPDF):
   (nowa klasa Html2Pdf\HtmlOnly.cs, nowy tekst Exception.Argument.Exclusive w Labels.xml)
 - wyjątki nieprzechwycone w obsłudze zdarzeń okna (np. nieudana inicjalizacja WebView2) i w innych wątkach: w trybie wsadowym raport błędu i zamknięcie programu
   (dotąd standardowe okno WinForms "nieobsługiwany wyjątek", które w trybie wsadowym zawieszało program). W trybie interaktywnym - bez zmian.
+- toPDF i toHtml wymagają argumentu dstDir (folder wynikowy): <HTMLdir> jest folderem na pliki tymczasowe sesji interaktywnych, które go sprzątają.
+  UWAGA: dotąd bez dstDir wyniki trafiały do <HTMLdir> - teraz program się nie uruchomi (kod wyjścia 1; nowy tekst Exception.Argument.Required w Labels.xml).
+  Argument transform działa bez zmian (wynik w <HTMLdir> swojej konfiguracji).
 
 Argumenty wywołania:
 - czytelny komunikat (pl/en) dla argumentu bez wartości i dla argumentu podanego dwa razy. UWAGA: dotąd ostatni argument bez wartości był po cichu ignorowany - teraz program się nie uruchomi.
@@ -272,6 +275,9 @@ Okno programu i ustawienia użytkownika:
 - polecenie "Usuń" (menu kontekstowe listy) usuwa także ewentualny plik *.bad o tej samej nazwie
 - żółty panel komunikatu łączy ewentualne linie tekstu <Error>/<Description> w jedną, rozdzielając je spacją (panel ma miejsce na dwa wiersze
   i sam zawija tekst; dotąd znaki nowej linii z pliku XML były pomijane, co "sklejało" sąsiednie słowa)
+- sesja interaktywna przy starcie i po zamknięciu okna usuwa z folderu <HTMLdir> pliki *.html (podglądy faktur), o ile w tej samej sesji Windows
+  nie działa inna instancja programu (dotąd pliki faktur, które zniknęły z <XMLdir>, gromadziły się tam bez końca). <HTMLdir> powinien więc być
+  lokalnym folderem przeznaczonym wyłącznie na pliki tymczasowe programu - najlepiej podfolderem %temp%.
 
 Edycja:
 - pola liczbowe (#): wartość jest zapisywana jako decimal (bez błędów zaokrągleń i zapisu wykładniczego), bez odstępów (także &nbsp;). Niepoprawna liczba jest zapisywana tak,
