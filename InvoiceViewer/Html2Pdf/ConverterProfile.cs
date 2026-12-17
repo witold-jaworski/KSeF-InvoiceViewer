@@ -66,6 +66,7 @@ namespace InvoiceViewer.Html2Pdf
 					--footer-spacing 5
 					--footer-right ""[page]/[topage]""
 					--footer-font-size 10
+					--javascript-delay 0
 				</Arguments>
 				<SessionMode>
 					<ArgsPrefix>--read-args-from-stdin --log-level info</ArgsPrefix>

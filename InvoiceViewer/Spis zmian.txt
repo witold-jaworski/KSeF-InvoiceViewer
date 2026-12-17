@@ -333,6 +333,8 @@ UWAGA - zmiany w działaniu programu:
   z ustawieniami z kontenera <wkhtmltopdf> (dotąd: osobno dla każdego pliku, tylko z argumentami z htmlToPdfCmd)
 - gdy w konfiguracji nie ma kontenera <wkhtmltopdf>, program używa wbudowanych ustawień (takich samych jak w Config.xml): strona A4 (dotąd Letter),
   zoom = ScaleFactor * 1.25 (dotąd 1.3), nagłówek i stopka zawsze (Export/HeaderAndFooter dotyczy teraz tylko konwersji w WebView2)
+- ustawienia wkhtmltopdf (Config.xml i wbudowane) zawierają argument --javascript-delay 0: wkhtmltopdf nie czeka już domyślnych 200 ms
+  na JavaScript po wczytaniu każdego pliku (pliki HTML faktur nie mają skryptów), więc konwersja jest ok. 5 razy szybsza (ok. 50 zamiast 250 ms na plik)
 - dawny element Export/CLI/<WkHtmlToPdf> (Zoom, PageSize, Header, Footer, OtherArguments; w przykładowym Config.xml był wyłączony sekcją CDATA)
   i Export/CLI/Timeout/CheckMiliseconds są ignorowane
 

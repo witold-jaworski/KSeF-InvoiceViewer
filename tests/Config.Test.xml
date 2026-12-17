@@ -152,6 +152,10 @@
 					--footer-spacing 5
 					--footer-right "[page]/[topage]"
 					--footer-font-size 10
+
+					//Pliki HTML faktur nie zawierają skryptów: bez domyślnego oczekiwania 200 ms na JavaScript po wczytaniu każdego pliku
+					//(konwersja jest wtedy kilka razy szybsza)
+					--javascript-delay 0
 					]]>
 				</Arguments>
 				<!-- Obecność elementu <SessionMode> oznacza, że program ma być uruchamiany w trybie responsywnym stdin (w sesji poleceń):
