@@ -9,7 +9,7 @@ WinForms, .NET Framework 4.8, C# (`InvoiceViewer\InvoiceViewer.csproj`, solucja 
 Wizualizacja faktur KSeF (XML FA(2)/FA(3)) przez XSLT → HTML w WebView2. Tryb interaktywny
 (porównanie PDF ↔ wizualizacja, zmiana statusu `*.xml`/`*.invld`/`*.err`, edycja pól z walidacją XSD)
 i wsadowy (`toPDF`, `toHtml`, `transform`: XML → HTML/PDF, wywoływany z VBA/harmonogramu).
-Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.10).
+Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.11).
 
 ## Kontekst użycia (kto wywołuje program)
 

@@ -86,12 +86,8 @@
 	<Export> <!-- Wszystkie wymiary w calach, 0 = nie, 1 = tak. 
 					Gdy ma być ustawienie domyślne - usuń odpowiedni element XML z tej sekcji -->
 		<!-- <SmallerPDF>1</SmallerPDF> : już nieużywane -->
-		<HeaderExtraSpace>2.2</HeaderExtraSpace>	
-		
-		<!-- Pozostałe ustawienia dotyczą wyłącznie "wydruku" do PDF -->
-		<HeaderAndFooter>1</HeaderAndFooter> 
-		<!-- <FooterUri></FooterUri> -->	 
-		<Landscape>0</Landscape> <!-- 0 oznacza "Portrait" -->
+		<HeaderExtraSpace>2.2</HeaderExtraSpace>	<!-- dodatkowa przestrzeń poniżej numeru faktury (miejsce na ewentualny kod QR) -->
+		<Landscape>0</Landscape> <!-- 0 oznacza "Portrait". -->
 		
 		<!-- marginesy -->
 		<MarginTop>0.59</MarginTop>
@@ -99,45 +95,122 @@
 		<MarginLeft>0.29</MarginLeft>
 		<MarginRight>0.29</MarginRight>
 		
-		<!-- skala (tylko dla WebView2) -->
+		<!-- skala strony (uzywana w WebView2, w konwerterach zewnętrznych może być dodatkowo korygowana) -->
 		<ScaleFactor>0.9</ScaleFactor> 
 		
 		<!-- <PageWidth></PageWidth>
 				<PageHeight></PageHeight> -->
 		
-		<!-- Ustawienia dla generowania wizualizacji w PDF za pomocą programu zewnętrznego (argument HtmlToPdf, albo wkhtmltopdf.exe) -->
-		<CLI>
-			<!-- różne czasy opóźnień w oczekiwaniu na wynik uruchomionego procesu -->
-			<Timeout>
-				<!-- Liczba sekund bezczynności (0% procesora) po którym program jest uznawany za "zawieszony";
-				     dla programu z argumentu htmlToPdfCmd: maksymalny czas oczekiwania na kompletny plik PDF po zakończeniu tego programu -->
-				<IdleSeconds>5</IdleSeconds>	<!-- {Visualizer:CLI:IdleTimeout} -->
-				<!-- Liczba milisekund, po których następuje kolejne sprawdzenie stanu generowania wynikowego PDF -->
-				<CheckMiliseconds>50</CheckMiliseconds> <!-- {Visualizer:CLI:CheckInterval} -->
-			</Timeout>
+		<!-- Poniższe dwa ustawienia są wyłącznie dla domyślnego konwertera, wykorzystującego 
+			WebView2 (używany np. przez interaktywny eksport PDF, np. do załącznika w Outlook) -->
+		<HeaderAndFooter>1</HeaderAndFooter>
+		<!-- <FooterUri></FooterUri> -->
 
-			<![CDATA[ <!-- Dodatkowe parametry dla programu WkHtmlToPdf -->
-			<WkHtmlToPdf>
-				<!-- Zoom multipies Export/ScaleFactor. Default: 1.0. The result is rounded to 1/100. -->
-				<Zoom>1.3</Zoom> 
-				<PageSize>Letter</PageSize>
-				<!-- Dodatkowe parametry (bez dwóch myślinków w przedrostkach, każdy w nowej linii). 
-					Włączane, gdy Export/HeaderAndFooter = 1 -->
-				<Header>
-					header-spacing 8
-					header-center "[doctitle]"
-					header-font-size 8
-				</Header>
-				<Footer>
-					footer-spacing 5
-					footer-right "[page]/[topage]"
-					footer-font-size 10
-				</Footer>
-				<OtherArguments>
-					log-level none					
-				</OtherArguments>
-			</WkHtmlToPdf>
-			]]>
+		<!-- Ustawienia w kontenerze <CLI> dotyczą generowania wizualizacji w PDF za pomocą programu zewnętrznego (konwertera).
+			Konwerter zewnętrzny może to być:
+			- program wkhtmltopdf.exe (https://wkhtmltopdf.org), umieszczony w tym samym folderze co InvoiceViewer.exe;
+			- dowolny inny program, wskazany w argumencie linii poleceń InvoiceViewer:
+					htmlToPdfCmd "program.exe[;opcjonalne argumenty]"
+			  Program bez trybu responsywnego stdin (por. <SessionMode> poniżej) jest uruchamiany osobno dla każdego pliku:
+					<program.exe> [argumenty z <Arguments>] [opcjonalne argumenty] <ścieżka_do_pliku.html> <ścieżka_do_pliku.pdf>
+		-->
+		<CLI>
+			<!-- Liczba sekund bezczynności, po której zewnętrzny konwerter jest uznawany za "zawieszony"
+				(dla programu uruchamianego osobno dla każdego pliku: maksymalny czas oczekiwania na kompletny plik PDF po zakończeniu programu) -->
+			<Timeout>5</Timeout>
+			
+			<!-- wartość pola {PageSize} (np. A3, A4, A5, Letter, Legal). Domyślnie: A4 (Jest tutaj, poniewż w WebView2 nie symboli rozmiaru strony) -->
+			<PageSize>A4</PageSize> 
+
+			<!-- Poniżej umieszczamy kontenery z ustawieniami dedykowanymi dla konkretnego konwertera.
+			Nazwa kontenera to nazwa pliku *.exe programu bez rozszerzenia, zapisana małymi literami, ze spacjami zastąpionymi przez "_"
+			(np. dla "C:\Program Files\wkhtmltox\bin\wkhtmltopdf.exe" to <wkhtmltopdf>).
+			Program, dla którego nie ma kontenera, jest wywoływany tylko z argumentami z htmlToPdfCmd. Wyjątek: wkhtmltopdf - gdy nie ma
+			kontenera <wkhtmltopdf>, program używa wbudowanych ustawień, takich samych jak poniżej.
+			-->
+			<wkhtmltopdf>
+				<!-- współczynnik wykorzystywany do obliczania wartości pola {Zoom} (por. komentarz poniżej). Domyślnie: 1 -->
+				<ScaleCorrection>1.25</ScaleCorrection>
+				<!-- Argumenty programu.
+				Dla większej czytelności, w tym elemencie:
+					- można używać znaków nowej linii (LF, CRLF) - program je zignoruje;
+					- można stosować komentarze rozpoczynające się od // i kończące na końcu linii (program je zignoruje).
+					  // musi rozpoczynać linię albo być poprzedzone odstępem (dlatego np. "http://..." nie jest komentarzem);
+					- można używać tabulacji (program je zignoruje).
+
+				W <Arguments> można używać pól z wartościami z elementu <Export>: {MarginTop}, {MarginBottom}, {MarginLeft}, {MarginRight},
+				{PageWidth}, {PageHeight} (liczby z kropką jako separatorem dziesiętnym), oraz następujących pól obliczanych:
+				{Zoom} - skala strony: wynik <ScaleFactor> * <ScaleCorrection> z kontenera konwertera, zaokrąglony do 2 miejsc dziesiętnych.
+						Wynik jest zamieniany na tekst z kropką jako separatorem dziesiętnym ("InvariantCulture"),
+				{Orientation} - "portrait" lub "landscape" w zależności od ustawienia <Landscape> z elementu <Export>
+				{PageSize} - wartość z elementu <PageSize> z kontenera <CLI> (np. "A4", "Letter" itp.)
+				W nazwach pól wielkość liter ma znaczenie. Tekst w nawiasach klamrowych, który nie jest nazwą jednego z tych pól
+				(np. pole nagłówka konwertera), pozostaje bez zmian.
+				Linia z polem, które nie ma wartości (np. {MarginTop}, gdy w <Export> nie ma elementu <MarginTop>), jest pomijana w całości:
+				dlatego każdy argument umieszczaj w osobnej linii.
+
+				Wynikowa zawartość elementu <Arguments> bez komentarzy i nowych linii tworzy pojedynczy tekst, który jest umieszczany
+				przed ewentualnymi argumentami z segmentu [opcjonalne argumenty] wartości parametru htmlToPdfCmd linii poleceń InvoiceViewer.
+				Dzięki temu argumentem w htmlToPdfCmd można zmienić ustawienie z <Arguments> (o ile konwerter, tak jak wkhtmltopdf,
+				przy powtórzonym argumencie przyjmuje ostatnią wartość).
+
+				Wartość <Arguments> jest ujęta w sekcję CDATA (aby np. podwójny myślnik nie był interpretowany jako początek komentarza XML).
+				-->
+				<Arguments>
+					<![CDATA[
+					//Formatowanie strony - argumenty niezależne od tego, czy program jest wywoływany osobno dla każdego pliku, czy w sesji poleceń (w trybie responsywnym stdin)
+					//Rozmiar i orientacja strony:
+					--page-size {PageSize}
+					--orientation {Orientation}
+					--zoom {Zoom}
+					//Marginesy:
+					--margin-top {MarginTop}in
+					--margin-bottom {MarginBottom}in
+					--margin-left {MarginLeft}in
+					--margin-right {MarginRight}in
+
+					//Format nagłówka faktury:
+					--header-spacing 8
+					--header-center "[doctitle]"
+					--header-font-size 8
+
+					//Format stopki faktury:
+					--footer-spacing 5
+					--footer-right "[page]/[topage]"
+					--footer-font-size 10
+					]]>
+				</Arguments>
+				<!-- Obecność elementu <SessionMode> oznacza, że program ma być uruchamiany w trybie responsywnym stdin (w sesji poleceń):
+					jeden proces konwertera dla wszystkich plików. InvoiceViewer wpisuje polecenia na standardowe wejście (stdin) konwertera
+					(każde z nich to pojedyncza linia ze ścieżkami do pliku *.html i *.pdf), a konwerter odpowiada komunikatami statusu
+					i błędów na standardowe wyjście (stdout, stderr). Wiersz poleceń uruchamiający konwerter:
+						<program.exe> [<ArgsPrefix>] [<Arguments>] [opcjonalne argumenty z htmlToPdfCmd] -->
+				<SessionMode>
+					<!-- Prefiks z argumentami uruchamiającymi tryb responsywny stdin. Dołączany z lewej strony tekstu z <Arguments>
+						(zasady zapisu - takie jak dla <Arguments>) -->
+					<ArgsPrefix>
+						<![CDATA[
+						--read-args-from-stdin --log-level info
+						]]>
+					</ArgsPrefix>
+					<!-- kodowanie znaków w poleceniach i komunikatach konwertera. Domyślnie: "utf-8".
+						 Jeżeli konwerter nie obsługuje UTF-8, można użyć "ANSI" = "domyślna strona kodowa dla programów nie używających Unicode":
+												   w polskich Windows to "windows-1250", ale np. w holenderskich to "windows-1252") -->
+					<Encoding>ANSI</Encoding>
+					<!-- Wzorce komunikatów konwertera (wyrażenia regularne, z którymi są porównywane kolejne linie komunikatów konwertera).
+						 Pusty element (lub jego brak) oznacza, że konwerter nie wypisuje takiego komunikatu. -->
+					<Patterns>
+						<!-- Gotowy do wczytania pierwszej linii poleceń (brak w wkhtmltopdf) -->
+						<Ready></Ready>
+						<!-- Konwersja wykonana: wkhtmltopdf wypisuje linię "Done" (tylko przy argumencie log-level info).
+												 Bez tego wzorca o zakończeniu konwersji świadczy kompletny plik PDF. -->
+						<Done>^Done$</Done>
+						<!-- Błąd podczas konwersji wskazanych plików, konwerter czeka na następne polecenie (brak w wkhtmltopdf:
+											 po błędzie kończy działanie, a InvoiceViewer uruchamia go ponownie dla następnego pliku) -->
+						<Error></Error>	
+					</Patterns>
+				</SessionMode>
+			</wkhtmltopdf>
 		</CLI>
 	</Export>
 </config>

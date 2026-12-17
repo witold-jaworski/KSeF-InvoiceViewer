@@ -35,13 +35,26 @@ namespace InvoiceViewer.Html2Pdf
 
 			if (Program.runningAsSystemUser) _processor = new None(); //w tym przypadku każda metoda jest dobra, aby zablokować użycie formularza z WebView2
 																	  //Jeżeli w argumentach wskazano zewnętrzny program:
+			//Zewnętrzny konwerter: wskazany w argumencie htmlToPdfCmd "program.exe[;argumenty]", albo wkhtmltopdf.exe obok InvoiceViewer.exe
+			string exePath = null, cmdArgs = "";
 			if (progArgs.ContainsKey("htmlToPdfCmd"))
-			{ 
-				_processor = new External(progArgs["htmlToPdfCmd"], settings); 
+			{
+				var cmd = progArgs["htmlToPdfCmd"];
+				int separator = cmd.IndexOf(';');
+				exePath = separator < 0 ? cmd : cmd.Substring(0, separator);
+				if (separator >= 0) cmdArgs = cmd.Substring(separator + 1);
 			}
-			else if (WkHtmlToPdf.PathToExecutable != null)
-			{ 
-				_processor = new WkHtmlToPdf(settings); 
+			else if (File.Exists(Program.FullPath("wkhtmltopdf.exe")))
+			{
+				exePath = Program.FullPath("wkhtmltopdf.exe");
+			}
+
+			if (exePath != null)
+			{
+				//Ustawienia z kontenera Export/CLI/<nazwa programu>: gdy zawiera <SessionMode> - tryb responsywny stdin (jeden proces dla wszystkich plików)
+				var profile = ConverterProfile.Load(exePath, settings);
+				if (profile.SessionMode) _processor = new ExternalSession(profile, cmdArgs);
+				else _processor = new External(profile, cmdArgs);
 			}
 			//gdy żaden z powyższych - to _processor pozostanie == null, i .Enabled będzie zwracać False
 		}

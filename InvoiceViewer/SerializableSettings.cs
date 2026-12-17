@@ -344,88 +344,12 @@ namespace InvoiceViewer
 			prn.ShouldPrintBackgrounds = true; //Z tym zawsze lepiej wygląda
 		}
 
-		//Zwraca argumenty formtujące wydruk dla wkhtmltopdf.exe odpowiadające konfiguracji
-		public string WkHtmlToPdfPrintSettings() 
-		{
-			var result = new StringBuilder();
-		
-			var pdf = (XmlElement)config.DocumentElement.SelectSingleNode("Export"); //Najpierw odczytaj dane z pliku konfiguracji
-			if (pdf != null)
-			{
-				object val;
-				//Najpier odczytaj dane z sekcji Export:
-				val = GetNode(pdf, "HeaderAndFooter", defaultValue: 1);
-				var ShouldPrintHeaderAndFooter = Convert.ToBoolean(val);
-				var ScaleFactor = Convert.ToDouble(GetNode(pdf, "ScaleFactor", defaultValue: 0.9));
-				var PageWidth = Convert.ToDouble(GetNode(pdf, "PageWidth", defaultValue: -1));
-				var PageHeight = Convert.ToDouble(GetNode(pdf, "PageHeight", defaultValue: -1));
-				var MarginTop = Convert.ToDouble(GetNode(pdf, "MarginTop", defaultValue: -1));
-				var MarginBottom = Convert.ToDouble(GetNode(pdf, "MarginBottom", defaultValue: -1));
-				var MarginLeft = Convert.ToDouble(GetNode(pdf, "MarginLeft", defaultValue: -1));
-				var MarginRight = Convert.ToDouble(GetNode(pdf, "MarginRight", defaultValue: -1));
-				val = GetNode(pdf, "Landscape", defaultValue: 0);
-				var Orientation = (val.ToString() == "1" ? CoreWebView2PrintOrientation.Landscape : CoreWebView2PrintOrientation.Portrait);
-
-				//Dodatkowe parametry z sekcji WkHtmlToPdf:
-				var	Zoom = 1.30d;
-				var PageSize = "Letter";
-				var Header = "header-spacing 8\r\n header-center \"[doctitle]\"\r\n header-font-size 8";
-				var Footer = "footer-spacing 5\r\n footer-right \"[page]/[topage]\"\r\n footer-font-size 10";
-				var OtherArgs = "log-level warn";
-
-				var wk = (XmlElement)pdf.SelectSingleNode("CLI/WkHtmlToPdf"); //dane w konfiguracji specyficzne dla WkHtmlToPdf
-
-				if (wk != null)
-				{ //Odczytaj
-					Zoom = Convert.ToDouble(GetNode(wk, "Zoom", defaultValue: Zoom));
-					PageSize = Convert.ToString(GetNode(wk, "PageSize", isNumeric: false, defaultValue: PageSize));
-					Header = Convert.ToString(GetNode(wk, "Header", isNumeric: false, defaultValue: Header));
-					Footer = Convert.ToString(GetNode(wk, "Footer", isNumeric: false, defaultValue: Footer));
-					OtherArgs = Convert.ToString(GetNode(wk, "OtherArguments", isNumeric: false, defaultValue: OtherArgs));
-				}
-
-				Zoom = Math.Round(ScaleFactor * Zoom,2);
-				result.Append($" --zoom {Zoom.ToString(CultureInfo.InvariantCulture)}");
-				if (MarginTop >= 0) result.Append($" --margin-top {MarginTop.ToString(CultureInfo.InvariantCulture)}in");
-				if (MarginBottom >= 0)  result.Append($" --margin-bottom {MarginBottom.ToString(CultureInfo.InvariantCulture)}in");
-				if (MarginLeft >= 0) result.Append($" --margin-left {MarginLeft.ToString(CultureInfo.InvariantCulture)}in");
-				if (MarginRight >= 0) result.Append($" --margin-right {MarginRight.ToString(CultureInfo.InvariantCulture)}in");
-
-				if (PageSize == "none")
-				{
-					if (PageWidth > 0) result.Append($" --page-width {PageWidth.ToString(CultureInfo.InvariantCulture)}in");
-					if (PageHeight > 0) result.Append($" --page-height {PageHeight.ToString(CultureInfo.InvariantCulture)}in");
-				}
-				else 
-					result.Append($" --page-size {PageSize}");
-
-				if (Orientation == CoreWebView2PrintOrientation.Landscape) result.Append($" --orientation Landscape"); //Portrait jest domyślny
-
-				if (ShouldPrintHeaderAndFooter)
-				{
-					result.Append(FlattenMultiline(" --", Header));
-					result.Append(FlattenMultiline(" --", Footer));
-				}
-
-				result.Append(FlattenMultiline(" --", OtherArgs));
-
-			}
-			result.Append(" --read-args-from-stdin");
-			return result.ToString();
-		}
-
-		//Funkcja "spłaszcza" wieloliniowy tekst w jedną linię, rozdzileaną odp. prefiksem
+		//Zwraca element konfiguracji (null, gdy go nie ma)
 		//Argumenty:
-		//	multiline:	tekst ze znakami nowej linii
-		//	prefix:		prefiks, który będzie poprzedzał każdy znak
-		private string FlattenMultiline(string prefix, string multiline)
+		//	xPath:	ścieżka do elementu (względem elementu <config>), np. "Export/CLI"
+		public XmlElement Element(string xPath)
 		{
-			string[] args = multiline.Split(new string[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries)
-									  .Select(s => s.Trim())
-									  .Where(s => s != string.Empty)
-									  .ToArray();
-			if (args.Length > 0) return prefix + String.Join(prefix, args);
-			else return "";
+			return config.DocumentElement.SelectSingleNode(xPath) as XmlElement;
 		}
 
 		//Zwraca atrybut wskazanego elementu konfiguracji

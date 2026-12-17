@@ -308,3 +308,33 @@ Konfiguracja i inne:
 
 Zmienione moduły: Program.cs, MainForm.cs, Invoice.cs, SerializableSettings.cs, Html2Pdf\Converter.cs, Html2Pdf\ExProcessor.cs, Html2Pdf\External.cs, Html2Pdf\WkHtmlToPdf.cs,
 Html2Pdf\HtmlOnly.cs (nowy), SingleInstance.cs (nowy), Labels.xml, Config.xml, InvoiceViewer.csproj, packages.config
+
+2026-12-17
+wersja programu: 1.3.11
+Zewnętrzne konwertery HTML -> PDF (tryb wsadowy toPDF) opisywane w pliku konfiguracji. Dedykowaną obsługę wkhtmltopdf.exe zastąpiła klasa ogólna,
+dla której wkhtmltopdf jest szczególnym przypadkiem, różniącym się od innych konwerterów tylko ustawieniami w Config.xml:
+- ustawienia konwertera są w kontenerze Export/CLI/<nazwa pliku *.exe bez rozszerzenia, małymi literami, spacje zastąpione "_">, np. <wkhtmltopdf>:
+  <ScaleCorrection> (współczynnik skali), <Arguments> (argumenty programu: można w nich używać nowych linii, komentarzy //..., oraz pól
+  {MarginTop}, {MarginBottom}, {MarginLeft}, {MarginRight}, {PageWidth}, {PageHeight}, {Zoom}, {Orientation}, {PageSize}; linia z polem bez wartości jest pomijana),
+  <SessionMode> (tryb responsywny stdin: jeden proces dla wszystkich plików, polecenia przez standardowe wejście; elementy <ArgsPrefix>, <Encoding>,
+  <Patterns> z wyrażeniami regularnymi komunikatów <Ready>, <Done>, <Error>)
+- w trybie responsywnym stdin program czyta komunikaty konwertera (stdout i stderr - w osobnych wątkach, więc konwerter już się nie "zacina"),
+  rozpoznaje koniec konwersji (wzorzec <Done> lub <Error>, zakończenie procesu, a gdy nie ma wzorca <Done> - kompletny plik PDF), a komunikaty konwertera
+  zapisuje w raporcie *.fail. Po zakończeniu procesu (wkhtmltopdf kończy działanie po pierwszym błędzie) następny plik uruchamia nowy proces.
+- program bez trybu responsywnego stdin jest jak dotąd uruchamiany osobno dla każdego pliku (klasa External), z argumentami z <Arguments> przed argumentami z htmlToPdfCmd
+- nowe: Export/CLI/<PageSize> (wartość pola {PageSize}, domyślnie A4) i Export/CLI/<Timeout> (liczba sekund bezczynności konwertera, domyślnie 5).
+  Dotychczasowy zapis <Timeout><IdleSeconds>...</IdleSeconds></Timeout> jest nadal akceptowany.
+- tests\Config.Test.xml: przykładowe ustawienia drugiego konwertera (<html2pdf>), z tymi samymi sekcjami co InvoiceViewer\Config.xml
+
+UWAGA - zmiany w działaniu programu:
+- argumenty linii poleceń konwertera to teraz: [<ArgsPrefix>] [<Arguments>] [argumenty z htmlToPdfCmd "program.exe;argumenty"]: argumentem z htmlToPdfCmd
+  można zmienić ustawienie z <Arguments> (o ile konwerter przy powtórzonym argumencie przyjmuje ostatnią wartość, jak wkhtmltopdf).
+- wkhtmltopdf wskazany w htmlToPdfCmd jest teraz uruchamiany tak samo, jak wkhtmltopdf.exe w folderze programu: w trybie responsywnym stdin,
+  z ustawieniami z kontenera <wkhtmltopdf> (dotąd: osobno dla każdego pliku, tylko z argumentami z htmlToPdfCmd)
+- gdy w konfiguracji nie ma kontenera <wkhtmltopdf>, program używa wbudowanych ustawień (takich samych jak w Config.xml): strona A4 (dotąd Letter),
+  zoom = ScaleFactor * 1.25 (dotąd 1.3), nagłówek i stopka zawsze (Export/HeaderAndFooter dotyczy teraz tylko konwersji w WebView2)
+- dawny element Export/CLI/<WkHtmlToPdf> (Zoom, PageSize, Header, Footer, OtherArguments; w przykładowym Config.xml był wyłączony sekcją CDATA)
+  i Export/CLI/Timeout/CheckMiliseconds są ignorowane
+
+Zmienione moduły: Html2Pdf\Converter.cs, Html2Pdf\ExProcessor.cs, Html2Pdf\External.cs, Html2Pdf\ConverterProfile.cs (nowy), Html2Pdf\ExternalSession.cs (nowy),
+Html2Pdf\WkHtmlToPdf.cs (usunięty), SerializableSettings.cs (usunięte WkHtmlToPdfPrintSettings()), Config.xml, tests\Config.Test.xml, InvoiceViewer.csproj

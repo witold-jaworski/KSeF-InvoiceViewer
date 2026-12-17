@@ -29,9 +29,10 @@ Projekt `InvoiceViewer` (WinForms, .NET Framework 4.8, `WinExe`). Główne klasy
 | `VisualSettings` | `Program.cs` | Struktura z flagami wyglądu okna (lista widoczna, edycja włączona, `browserUI`, `printToPDF`…), ustalana na podstawie argumentów. |
 | `MainForm` | `MainForm.cs` | Okno główne: lista faktur (`ListView`), dwa panele `WebView2` (PDF po lewej, HTML po prawej), pasek poleceń, menu kontekstowe listy, edycja, eksport (zapis, schowek, Outlook), druk do PDF przez `CoreWebView2.PrintToPdfAsync()`. |
 | `Invoice` | `Invoice.cs` | Pojedynczy dokument – dziedziczy po `ListViewItem`. Wczytuje XML, wyznacza status z rozszerzenia (`*.xml`, `*.invld`, `*.err`), tworzy plik HTML przy pierwszym odczycie (`UrlHTML()`), obsługuje edycję (`Edit()`, `SetField()`, `Verify()`, `ApplyEdits()`, `CancelEdits()`) i zmianę statusu (`ToNormal()`, `ToInvld()`, `ToError()`). |
-| `SerializableSettings` | `SerializableSettings.cs` | Ustawienia z pliku konfiguracji (read-only, wspólne dla wszystkich) + stan UI użytkownika (read-write, `%AppData%\InvoiceViewer\UserSettings.xml`, osobny element `<UI>` dla każdego użytego pliku konfiguracji). Przekłada sekcję `<Export>` na ustawienia druku WebView2 (`PdfApplyPrintSettings()`) i argumenty wkhtmltopdf (`WkHtmlToPdfPrintSettings()`). |
+| `SerializableSettings` | `SerializableSettings.cs` | Ustawienia z pliku konfiguracji (read-only, wspólne dla wszystkich) + stan UI użytkownika (read-write, `%AppData%\InvoiceViewer\UserSettings.xml`, osobny element `<UI>` dla każdego użytego pliku konfiguracji). Przekłada sekcję `<Export>` na ustawienia druku WebView2 (`PdfApplyPrintSettings()`); `Element()` udostępnia elementy konfiguracji (np. `Export/CLI` dla `Html2Pdf.ConverterProfile`). |
 | `Html2Pdf.Converter` | `Html2Pdf\Converter.cs` | Wsadowa konwersja HTML→PDF bez okna programu. Dobiera „procesor” (`ExProcessor`). |
-| `Html2Pdf.ExProcessor` | `Html2Pdf\ExProcessor.cs` | Abstrakcyjna klasa bazowa procesorów; raportuje wynik do `StepfileLogger`. Implementacje: `WkHtmlToPdf`, `External`, `HtmlOnly` (argument `toHtml`: wynikiem jest sam plik HTML), `None` (tylko zgłasza błąd dla każdego pliku). |
+| `Html2Pdf.ExProcessor` | `Html2Pdf\ExProcessor.cs` | Abstrakcyjna klasa bazowa procesorów; raportuje wynik do `StepfileLogger`. Implementacje: `External` (konwerter uruchamiany osobno dla każdego pliku), `ExternalSession` (konwerter w trybie responsywnym stdin: jeden proces, sesja poleceń przez standardowe wejście), `HtmlOnly` (argument `toHtml`: wynikiem jest sam plik HTML), `None` (tylko zgłasza błąd dla każdego pliku). |
+| `Html2Pdf.ConverterProfile` | `Html2Pdf\ConverterProfile.cs` | Ustawienia zewnętrznego konwertera z `Export/CLI` i jego kontenera (`<wkhtmltopdf>` itp.): argumenty po wypełnieniu pól, `<SessionMode>` (kodowanie, wzorce komunikatów), limit bezczynności. Zawiera wbudowane ustawienia wkhtmltopdf. |
 | `StepfileLogger` | `StepfileLogger.cs` | Raportowanie „krok po kroku” postępu zadania wsadowego (pliki w folderze `<stepfiles>`). Współpracuje z klasą `StepwiseBatch` w kodzie VBA programu Connector. |
 | `SingleInstance` | `SingleInstance.cs` | Tryb interaktywny: ponowne uruchomienie z identycznymi argumentami w tej samej sesji Windows (nazwany `Mutex` `Local\InvoiceViewer-<skrót ścieżki programu i argumentów>`) tylko wysuwa na wierzch okno pierwszej instancji (nazwane zdarzenie `…-activate`) i kończy działanie. |
 | `AboutBox` | `AboutBox.cs` | Okno „O programie” – dane pobiera z atrybutów zestawu (`Properties\AssemblyInfo.cs`). |
@@ -103,7 +104,7 @@ podwójny ukośnik (`"C:\Dane\\"`) – inaczej `\"` zostanie potraktowane jako l
 | `srcDir "path"` | Tylko z `toPDF`/`toHtml`: nadpisuje `<XMLdir>`. |
 | `dstDir "path"` | Obowiązkowy z `toPDF`/`toHtml` (folder wynikowy; zastępuje `<HTMLdir>`, który jest folderem na pliki tymczasowe sesji interaktywnych). Brak: błąd, kod wyjścia 1. |
 | `sid "id"` | Identyfikator sesji dla raportowania „krok po kroku” (`StepfileLogger`). |
-| `htmlToPdfCmd "exe[;[args] ['*html*'] ['*pdf*']]"` | Zewnętrzny konwerter HTML→PDF. Znaczniki `'*html*'`, `'*pdf*'` są dopisywane automatycznie, jeżeli ich brak; apostrofy zamieniane na cudzysłowy. |
+| `htmlToPdfCmd "exe[;[args] ['*html*'] ['*pdf*']]"` | Zewnętrzny konwerter HTML→PDF (ustawienia – w kontenerze `Export/CLI/<nazwa exe>`, por. [Tryb wsadowy](#tryb-wsadowy-html--pdf)). Argumenty `args` są umieszczane **za** argumentami z konfiguracji (`<ArgsPrefix>`, `<Arguments>`), więc mogą je nadpisać. Znaczniki `'*html*'`, `'*pdf*'` są dopisywane automatycznie, jeżeli ich brak (w trybie responsywnym stdin są pomijane – ścieżki idą przez stdin); apostrofy zamieniane na cudzysłowy. |
 | `localUserDataFolder "path"` | Folder danych WebView2 (domyślnie `%LocalAppData%`; program tworzy w nim `InvoiceViewer\`). |
 | `userSettingsFolder "path"` | Folder stanu UI (domyślnie `%AppData%`; program tworzy w nim `InvoiceViewer\`). |
 
@@ -144,7 +145,7 @@ Główne elementy (wszystkie z kontenera `<config>`):
 | `<stepfiles>`, `<filesEncode>` | Folder raportów „krok po kroku” i kodowanie plików tekstowych: listy faktur dla `toPDF @plik` i raportów (domyślnie `utf-8`; akceptowana jest też nazwa `<stepfilesEncode>`). |
 | `<ImportErrorTemplate>` | Opcjonalny: szablon pliku `*.err`, zastępującego w trybie interaktywnym uszkodzony plik `*.xml` (por. [Przepływ danych](#przepływ-danych)). Zawiera tekst XML jednego elementu (np. `<Faktura xmlns="{XSDns}">` z `<Error>`), ujęty w obowiązkową sekcję `<![CDATA[`…`]]>` (plik konfiguracji pozostaje czytelny w przeglądarce, a szablon jest wczytywany jako XML dopiero po wypełnieniu pól – np. `xmlns="{XSDns}"`; bez CDATA program zgłasza błąd konfiguracji). Pola: `{nazwa}` – wartość elementu konfiguracji, `{Label.nazwa}` – tekst z `Labels.xml` (w bieżącym języku), `{*errno*}` – kod błędu (HResult, hex), `{*message*}` – komunikat. Komentarze i odstępy na początku/końcu linii są pomijane, a linie tekstu – łączone w jedną (rozdzielone spacją). |
 | `<UI>` | `listWidth`, `noHTML`/`noPDF` (atrybut `reversible`), `allowDeleteCommand`, `btnSave`/`btnCopy`/`btnSend` (atrybuty `pdf`, `to`), `btnPrint`, oraz domyślna geometria okna (`width`, `height`, `left`, `top`, `zoomPDF`, `zoomHTML`, `splitter`). |
-| `<Export>` | Ustawienia „wydruku” do PDF (wymiary w calach): `HeaderExtraSpace`, `HeaderAndFooter`, `Landscape`, `Margin*`, `ScaleFactor`, `PageWidth`/`PageHeight`; podsekcja `<CLI>` – `Timeout/IdleSeconds`, `Timeout/CheckMiliseconds`, `<WkHtmlToPdf>` (`Zoom`, `PageSize`, `Header`, `Footer`, `OtherArguments`). |
+| `<Export>` | Ustawienia „wydruku” do PDF (wymiary w calach): `HeaderExtraSpace`, `HeaderAndFooter`, `Landscape`, `Margin*`, `ScaleFactor`, `PageWidth`/`PageHeight`; podsekcja `<CLI>` – `Timeout` (sekundy bezczynności konwertera; akceptowany też dawny zapis `Timeout/IdleSeconds`), `PageSize` oraz kontenery konwerterów (np. `<wkhtmltopdf>`: `ScaleCorrection`, `Arguments`, `SessionMode`) – por. [Tryb wsadowy](#tryb-wsadowy-html--pdf). `HeaderAndFooter` i `FooterUri` dotyczą tylko WebView2. |
 
 Uwagi:
 - `HeaderExtraSpace` jest mnożony przez `ScaleFactor`; używa go także eksport do HTML – ustaw 0, gdy nie używasz PDF.
@@ -157,9 +158,30 @@ Uwagi:
 
 Przy `toPDF` program wybiera metodę konwersji (`Html2Pdf.Converter`):
 
-1. `htmlToPdfCmd` podany w argumentach → `External` (dowolny program zewnętrzny);
-2. w przeciwnym razie, gdy obok `InvoiceViewer.exe` leży `wkhtmltopdf.exe` → `WkHtmlToPdf`;
+1. `htmlToPdfCmd` podany w argumentach → program z tego argumentu;
+2. w przeciwnym razie, gdy obok `InvoiceViewer.exe` leży `wkhtmltopdf.exe` → ten program;
 3. w przeciwnym razie – ukryte okno `MainForm` i `WebView2.PrintToPdfAsync()`.
+
+Dla programu z punktu 1 lub 2 `ConverterProfile.Load()` szuka w `Export/CLI` kontenera o nazwie pliku `*.exe` (bez rozszerzenia,
+małymi literami, spacje → `_`; np. `<wkhtmltopdf>`). Gdy kontener zawiera `<SessionMode>` → `ExternalSession` (tryb responsywny stdin),
+inaczej → `External` (proces dla każdego pliku). Bez kontenera: `External` tylko z argumentami z `htmlToPdfCmd`; wyjątek – wkhtmltopdf,
+dla którego program ma wbudowane ustawienia (`ConverterProfile.DefaultWkHtmlToPdf`, takie jak w `Config.xml`).
+
+Linia poleceń konwertera: `[<ArgsPrefix>] [<Arguments>] [args z htmlToPdfCmd]` (`External`: `[<Arguments>] [args] "*html*" "*pdf*"`).
+Tekst `<Arguments>`/`<ArgsPrefix>` (`ConverterProfile.ExpandArguments()`): linie łączone spacją, odstępy i tabulacje na brzegach
+pomijane, komentarz `//` do końca linii (gdy rozpoczyna linię lub poprzedza go odstęp, poza cudzysłowem – `http://` nie jest komentarzem).
+Pola: `{MarginTop}`, `{MarginBottom}`, `{MarginLeft}`, `{MarginRight}`, `{PageWidth}`, `{PageHeight}` (z `<Export>`), `{Zoom}`
+(`ScaleFactor` × `ScaleCorrection`, 2 miejsca), `{Orientation}` (`portrait`/`landscape`), `{PageSize}` (`CLI/PageSize`, domyślnie `A4`);
+liczby z kropką. Wielkość liter ma znaczenie, inne `{...}` (np. pola nagłówka konwertera) zostają bez zmian. Linia z polem bez wartości
+(np. brak `<MarginTop>`) jest pomijana w całości.
+
+Sesja poleceń (`ExternalSession`): proces startuje przy pierwszym pliku (i po każdym zakończeniu procesu), stdin/stdout/stderr są przekierowane
+(wyjścia czytane w osobnych wątkach), kodowanie `<Encoding>` (`ANSI` = `Encoding.Default`, domyślnie UTF-8 bez BOM). Gdy jest wzorzec `<Ready>`,
+program czeka na pasującą linię. Dla każdego pliku wysyła linię `"in.html" "out.pdf"` (separator `/`) i zbiera komunikaty do:
+linii pasującej do `<Done>` (sukces – i tak sprawdzany jest kompletny PDF) lub `<Error>` (błąd, konwerter działa dalej), zakończenia procesu
+(wkhtmltopdf po błędzie) albo przekroczenia `<Timeout>` sekund bezczynności (brak komunikatów i wzrostu czasu procesora – proces jest zatrzymywany).
+Bez wzorca `<Done>` sukcesem jest kompletny plik PDF. Komunikaty konwertera trafiają do raportu `*.fail`. Ścieżka, której nie da się
+zapisać w kodowaniu konwertera, daje `*.fail` bez wysyłania polecenia. Po ostatnim pliku program zamyka stdin i czeka na zakończenie procesu.
 
 Przy `toHtml` używany jest „procesor” `HtmlOnly` (ta sama pętla `Converter.ToPdf()`, bez konwersji i bez usuwania pliku HTML).
 
@@ -173,14 +195,13 @@ arkusz XSLT, inicjalizacja WebView2, nieprzechwycony wyjątek), jest zgłaszany 
 `transform`: kod wyjścia 1, gdy nie udało się utworzyć pliku HTML.
 
 >[!WARNING]
->`WkHtmlToPdf` uruchamia proces z przekierowanym tylko wejściem – **nie przekierowuj** stdout/stderr
-(bo przy `--log-level info` program „zacina się” co kilka plików). Zawieszenie zewnętrznego konwertera wykrywane jest po
-`IdleSeconds` bez aktywności.
+>Przekierowane wyjście konwertera (stdout, stderr) trzeba czytać na bieżąco, w osobnych wątkach (`ExternalSession.StartReader()`).
+>Nieczytany bufor wyjścia blokuje konwerter – dawna klasa `WkHtmlToPdf` „zacinała się” przez to co kilka plików przy `--log-level info`.
 
 Wynik każdego konwertera jest sprawdzany tak samo (`ExProcessor.IsCompletePdf`): plik PDF musi dać się otworzyć
 na wyłączność (konwerter już go zamknął), zaczynać się od `%PDF-` i mieć znacznik `%%EOF` w ostatnim 1 KB.
 Przed konwersją usuwany jest ewentualny stary plik PDF o tej samej nazwie. `External`: kod wyjścia 0 nie wystarcza –
-program czeka na kompletny PDF co najwyżej `IdleSeconds` (np. gdy wywołany został skrypt `*.cmd`, który zakończył się
+program czeka na kompletny PDF co najwyżej `<Timeout>` sekund (np. gdy wywołany został skrypt `*.cmd`, który zakończył się
 przed właściwym konwerterem), inaczej zapisuje `*.fail`. WebView2: po `PrintToPdfAsync()` czeka co najwyżej 2 s.
 
 ## Pliki i foldery robocze
@@ -202,7 +223,7 @@ Program jest „przenośny” („portable”) – wystarczy skopiować do folde
 - `InvoiceViewer.exe`, opcjonalnie `InvoiceViewer.exe.config`,
 - `Microsoft.Web.WebView2.Core.dll`, `Microsoft.Web.WebView2.WinForms.dll`, folder `runtimes\`,
 - `Labels.xml`, `Config.xml` (lub inny plik wskazywany argumentem `config`),
-- opcjonalnie `wkhtmltopdf.exe`.
+- opcjonalnie `wkhtmltopdf.exe` (z [oficjalnej dystrybucji](https://wkhtmltopdf.org/downloads.html); nie jest dołączany do programu).
 
 Z wyniku kompilacji można pominąć pliki `Microsoft.Web.WebView2.*.xml` (dokumentacja IntelliSense).
 `Microsoft.Office.Interop.Outlook.dll` jest ładowany z GAC przy pierwszym użyciu przycisku „Wyślij”.
@@ -225,7 +246,6 @@ wsh.Run """C:\Program\InvoiceViewer.exe"" mode editor", 4, True   ' 4 = normalne
   „Zapisz jako” zamyka program z kodem `0x4000001f` (`STATUS_WX86_BREAKPOINT`). Przyczyna: reentrancja
   pętli komunikatów w zdarzeniu WebView2 (zob. dokumentację *WebView2 threading model – re-entrancy*).
   Z włączonym *Native Code Debugging* program zatrzymuje się na wyjątku, ale po *Continue* działa dalej.
-- Ustawienie `UseShellExecute=false` + przekierowanie wyjścia wkhtmltopdf powoduje zawieszenia (patrz wyżej).
 
 ## Dokumentacja użytkownika
 

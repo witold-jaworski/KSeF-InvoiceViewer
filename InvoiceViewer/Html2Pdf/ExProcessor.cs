@@ -53,11 +53,11 @@ namespace InvoiceViewer.Html2Pdf
 		protected int _idleLimitSeconds = 5;	//Limit bezczynności (po tym czasie uznajemy, że konwerter się zawiesił, lub że plik PDF już nie powstanie)
 		protected int _checkMiliseconds = 100;	//interwał sprawdzania rezultatów działania (pliku *.pdf)
 
-		//Wczytuje limity czasu oczekiwania z konfiguracji programu
-		protected void ReadTimeouts(SerializableSettings settings)
+		//Przepisuje limity czasu oczekiwania z ustawień konwertera
+		protected void SetTimeouts(ConverterProfile profile)
 		{
-			_idleLimitSeconds = Convert.ToInt32(settings.ValueOf(".", "Export/CLI/Timeout/IdleSeconds", _idleLimitSeconds.ToString()));
-			_checkMiliseconds = Convert.ToInt32(settings.ValueOf(".", "Export/CLI/Timeout/CheckMiliseconds", _checkMiliseconds.ToString()));
+			_idleLimitSeconds = profile.TimeoutSeconds;
+			_checkMiliseconds = profile.CheckMiliseconds;
 		}
 
 		//Usuwa ewentualny plik PDF z poprzedniego przebiegu, aby nie został uznany za wynik bieżącej konwersji
