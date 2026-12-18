@@ -17,6 +17,7 @@
       - nie zmienia plików źródłowych.
     Z przełącznikiem WithHtml uruchamia program drugi raz, z argumentem toHtml, i sprawdza to samo dla plików *.html
     (oraz to, że pliki PDF z pierwszego przebiegu pozostały).
+    Z przełącznikiem HtmlOnly uruchamia program tylko raz, z argumentem toHtml (bez konwersji do PDF).
     Pliki szczególne opisuje tests\data\xmls\CZYTAJ.txt.
 
     Używa konfiguracji tests\Config.Test.xml (jej kopii z podmienionym folderem raportów <stepfiles>).
@@ -44,6 +45,10 @@
     Po przebiegu toPDF uruchom program także z argumentem toHtml (do tego samego folderu batch_results\). Obok każdego pliku PDF
     pozostanie plik HTML, z którego ten PDF powstał.
 
+.PARAMETER HtmlOnly
+    Pomiń przebieg toPDF: uruchom program tylko z argumentem toHtml. Wynikiem są same pliki HTML (przełącznik WithHtml
+    i parametr HtmlToPdfCmd nie mają wtedy znaczenia).
+
 .PARAMETER HtmlToPdfCmd
     Opcjonalna linia poleceń zewnętrznego konwertera HTML -> PDF (wartość argumentu htmlToPdfCmd programu).
 
@@ -64,6 +69,8 @@
 .EXAMPLE
     .\tests\Test-BatchToPdf.ps1 -Configuration Release -WithHtml
 .EXAMPLE
+    .\tests\Test-BatchToPdf.ps1 -HtmlOnly
+.EXAMPLE
     .\tests\Test-BatchToPdf.ps1 -UseRepository $env:TEMP\InvoiceViewer.wyniki
 #>
 [CmdletBinding()]
@@ -72,6 +79,7 @@ param(
     [string]$Configuration = "Debug",
     [string]$UseRepository = "",
     [switch]$WithHtml,
+    [switch]$HtmlOnly,
     [string]$HtmlToPdfCmd = "",
     [int]$TimeoutSeconds = 300,
     [switch]$KeepOutput,
@@ -92,7 +100,8 @@ if ($UseRepository) { $outRoot = $ExecutionContext.SessionState.Path.GetUnresolv
 else                { $outRoot = Join-Path $repo "tests\data" }
 
 # Który konwerter zostanie użyty (tylko do informacji w raporcie):
-if ($HtmlToPdfCmd)                                       { $converter = "zewnętrzny: $HtmlToPdfCmd" }
+if ($HtmlOnly)                                           { $converter = "(nieużywany - tylko HTML)" }
+elseif ($HtmlToPdfCmd)                                   { $converter = "zewnętrzny: $HtmlToPdfCmd" }
 elseif (Test-Path (Join-Path $exeDir "wkhtmltopdf.exe")) { $converter = "wkhtmltopdf.exe" }
 else                                                     { $converter = "WebView2" }
 
@@ -238,8 +247,12 @@ Write-Host "Wyniki:    $dst"
 
 $errors = New-Object Collections.Generic.List[string]
 try {
-    $errors.AddRange((Invoke-Batch "toPDF" $sid))
-    if ($WithHtml) {
+    if ($HtmlOnly) {
+        $errors.AddRange((Invoke-Batch "toHtml" "$sid-html"))
+    } else {
+        $errors.AddRange((Invoke-Batch "toPDF" $sid))
+    }
+    if ($WithHtml -and -not $HtmlOnly) {
         # Drugi przebieg do tego samego folderu: toHtml usuwa tam tylko poprzednie pliki *.html, więc pliki PDF pozostają
         $errors.AddRange((Invoke-Batch "toHtml" "$sid-html"))
         foreach ($name in $expectedOk) {

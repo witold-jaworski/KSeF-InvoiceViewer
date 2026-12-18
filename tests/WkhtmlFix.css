@@ -1,4 +1,4 @@
-/* Korekty stylów wizualizacji Invoice Viewer dla konwertera wkhtmltopdf (kopia CustomFix.css z dodanymi klauzulami !important).
+/* Korekty stylów wizualizacji Invoice Viewer dla konwertera wkhtmltopdf.
    Używany przez argument --user-style-sheet w tests\Config.Test.xml (kontener <wkhtmltopdf>).
    wkhtmltopdf traktuje ten plik jak arkusz użytkownika: jego zwykłe reguły przegrywają z regułami ze stylów pliku HTML,
    nawet o tej samej szczegółowości. Dlatego każda reguła, która ma zmienić styl wizualizacji, musi mieć klauzulę !important. */
@@ -6,3 +6,7 @@
 /* szerokości kolumn tabel (klasa .width-I: kolumny "Miara", "Stan przed" i "MPP" w pozycjach faktury i zamówienia) */
 .width-I { width: 4% !important; }      /* było 3% */
 /* .width-rem (35%) pozostaje bez zmian */
+
+/* pola w dwóch kolumnach (np. sekcja "Szczegóły"): gdy lewe pole zajmuje dwie linie, następne lewe pole trafiało obok niego, na prawą stronę.
+   Teraz zawsze zaczyna się pod poprzednim lewym polem. */
+.section-data .label-data-info--half:nth-child(odd) { clear: left !important; }
