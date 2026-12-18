@@ -49,6 +49,7 @@ Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.11).
 Wynik: `InvoiceViewer\bin\Debug\InvoiceViewer.exe`. Bez argumentów pokazuje tylko „O programie”.
 Argumenty debugowania – w `InvoiceViewer.csproj.user` (nie w repo). Test trybu wsadowego: `tests\Test-BatchToPdf.ps1`
 (`-Configuration Debug|Release`; Debug używa wkhtmltopdf, Release – WebView2; konfiguracja `tests\Config.Test.xml`);
+skróty z wybranym konwerterem: `tests\PDF-WebView2.bat`, `PDF-wkhtmltopdf.bat`, `PDF-html2pdf.bat` (argumenty przekazują do skryptu, na końcu `pause`);
 we własnych testach podawaj `-UseRepository` z folderem w `%TEMP%` (domyślnie wyniki trafiają do `tests\data\`
 i nadpisałyby wyniki autora) i usuwaj go po teście;
 szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `tests\data\xmls\*.xml` (bez `Uszkodzony.xml`).

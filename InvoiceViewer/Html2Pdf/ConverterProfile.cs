@@ -54,6 +54,8 @@ namespace InvoiceViewer.Html2Pdf
 				<ScaleCorrection>1.25</ScaleCorrection>
 				<Arguments>
 					--page-size {PageSize}
+					--page-width {PageWidth}in
+					--page-height {PageHeight}in
 					--orientation {Orientation}
 					--zoom {Zoom}
 					--margin-top {MarginTop}in
@@ -125,7 +127,7 @@ namespace InvoiceViewer.Html2Pdf
 			}
 			if (container == null) return profile; //zwykły program zewnętrzny, bez dodatkowych ustawień
 
-			var fields = Fields(export, cli, container);
+			var fields = Fields(export, container);
 			profile.Arguments = ExpandArguments(container.SelectSingleNode("Arguments")?.InnerText, fields);
 
 			var session = container.SelectSingleNode("SessionMode") as XmlElement;
@@ -142,22 +144,26 @@ namespace InvoiceViewer.Html2Pdf
 		}
 
 		//Wartości pól, które można użyć w <Arguments> i <ArgsPrefix> (null = brak wartości w konfiguracji)
-		private static Dictionary<string, string> Fields(XmlElement export, XmlElement cli, XmlElement container)
+		private static Dictionary<string, string> Fields(XmlElement export, XmlElement container)
 		{
 			var fields = new Dictionary<string, string>(StringComparer.Ordinal);
-			foreach (var name in new[] { "MarginTop", "MarginBottom", "MarginLeft", "MarginRight", "PageWidth", "PageHeight" })
+			foreach (var name in new[] { "MarginTop", "MarginBottom", "MarginLeft", "MarginRight" })
 			{
 				fields[name] = FormatNumber(ParseNumber(export?.SelectSingleNode(name)?.InnerText));
 			}
+
+			//Rozmiar strony: albo nazwa formatu ({PageSize}), albo wymiary ({PageWidth}, {PageHeight}) - drugie pozostają bez wartości,
+			//więc linie <Arguments> z nimi są pomijane (można więc umieścić w <Arguments> oba warianty)
+			var format = PageFormat.FromExport(export);
+			fields["PageSize"] = format.Name;
+			fields["PageWidth"] = format.IsCustom ? FormatNumber(format.Width) : null;
+			fields["PageHeight"] = format.IsCustom ? FormatNumber(format.Height) : null;
 
 			double scale = ParseNumber(export?.SelectSingleNode("ScaleFactor")?.InnerText) ?? 1.0;
 			double correction = ParseNumber(container.SelectSingleNode("ScaleCorrection")?.InnerText) ?? 1.0;
 			fields["Zoom"] = FormatNumber(Math.Round(scale * correction, 2));
 
 			fields["Orientation"] = export?.SelectSingleNode("Landscape")?.InnerText.Trim() == "1" ? "landscape" : "portrait";
-
-			string pageSize = cli?.SelectSingleNode("PageSize")?.InnerText.Trim();
-			fields["PageSize"] = string.IsNullOrEmpty(pageSize) ? "A4" : pageSize;
 			return fields;
 		}
 
@@ -165,7 +171,9 @@ namespace InvoiceViewer.Html2Pdf
 		//	- pomija komentarze: od "//" do końca linii (gdy "//" zaczyna linię, albo poprzedza je odstęp, poza cudzysłowem),
 		//	- pomija znaki nowej linii, tabulacje i odstępy na początku i końcu linii,
 		//	- wypełnia pola {Nazwa} (wielkość liter ma znaczenie; nieznane pola, np. {page}, pozostają bez zmian),
-		//	- pomija całą linię, gdy zawiera pole, dla którego w konfiguracji nie ma wartości (np. usunięty element <MarginTop>).
+		//	- pomija całą linię, gdy zawiera pole, dla którego w konfiguracji nie ma wartości (np. usunięty element <MarginTop>),
+		//	- zastępuje pole {Path:ścieżka} pełną ścieżką: jak wszędzie w konfiguracji, ścieżka względna jest liczona od folderu programu,
+		//	  można w niej używać zmiennych środowiskowych (np. %temp%). Wynik jest znormalizowany (bez "..\"). Ścieżka nie może zawierać "}".
 		internal static string ExpandArguments(string text, IDictionary<string, string> fields)
 		{
 			if (string.IsNullOrWhiteSpace(text)) return "";
@@ -177,15 +185,32 @@ namespace InvoiceViewer.Html2Pdf
 				if (line.Length == 0) continue;
 
 				bool missing = false;
-				line = Regex.Replace(line, @"\{(\w+)\}", match =>
+				//Jedno wyrażenie dla obu rodzajów pól, aby tekst wstawionej ścieżki nie był ponownie przeszukiwany
+				line = Regex.Replace(line, @"\{Path:([^}]+)\}|\{(\w+)\}", match =>
 				{
-					if (!fields.TryGetValue(match.Groups[1].Value, out string value)) return match.Value; //nie nasze pole
+					if (match.Groups[1].Success) return ExpandPath(match.Groups[1].Value);
+					if (!fields.TryGetValue(match.Groups[2].Value, out string value)) return match.Value; //nie nasze pole
 					if (value == null) { missing = true; return ""; }
 					return value;
 				});
 				if (!missing) result.Add(line);
 			}
 			return string.Join(" ", result);
+		}
+
+		//Pomocnicze: wartość pola {Path:ścieżka} (por. ExpandArguments()) - pełna, znormalizowana ścieżka
+		//Nie sprawdza, czy plik istnieje: brak pliku zgłasza (lub pomija) sam konwerter
+		private static string ExpandPath(string path)
+		{
+			path = path.Trim();
+			try
+			{
+				return Path.GetFullPath(Program.FullPath(path));
+			}
+			catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException)
+			{
+				throw new ArgumentException(Program.Label("Exception.InvalidPathField", new Program.Args { { "%path%", path }, { "%message%", ex.Message } }), ex);
+			}
 		}
 
 		//Usuwa z linii komentarz (por. ExpandArguments())

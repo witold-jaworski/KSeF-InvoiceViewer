@@ -73,6 +73,7 @@
     <Compile Include="Html2Pdf\External.cs" />
     <Compile Include="Html2Pdf\ExternalSession.cs" />
     <Compile Include="Html2Pdf\HtmlOnly.cs" />
+    <Compile Include="Html2Pdf\PageFormat.cs" />
     <Compile Include="Html2Pdf\None.cs" />
     <Compile Include="Invoice.cs" />
     <Compile Include="MainForm.cs">

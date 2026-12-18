@@ -74,6 +74,12 @@
 		<!-- skala strony (uzywana w WebView2, w konwerterach zewnętrznych może być dodatkowo korygowana) -->
 		<ScaleFactor>0.9</ScaleFactor> 
 		
+		<!-- rozmiar strony (dla wszystkich konwerterów): nazwa formatu - A0..A10, B0..B10, Letter, Legal, Tabloid
+			 (wielkość liter bez znaczenia). Domyślnie: A4.
+			 Orientację strony określa <Landscape>. -->
+		<PageSize>A4</PageSize>
+		<!-- Niestandardowy rozmiar strony: szerokość i wysokość (w calach, dla orientacji pionowej).
+			 Gdy podano oba te elementy (większe od 0), <PageSize> jest pomijany. -->
 		<!-- <PageWidth></PageWidth>
 				<PageHeight></PageHeight> -->
 		
@@ -94,7 +100,6 @@
 			<!-- Liczba sekund bezczynności, po której zewnętrzny konwerter jest uznawany za "zawieszony"
 				(dla programu uruchamianego osobno dla każdego pliku: maksymalny czas oczekiwania na kompletny plik PDF po zakończeniu programu) -->
 			<Timeout>5</Timeout>
-			<PageSize>A4</PageSize> <!-- wartość pola {PageSize} (np. A3, A4, A5, Letter, Legal). Domyślnie: A4 -->
 
 			<!-- Poniżej umieszczamy kontenery z ustawieniami dedykowanymi dla konkretnego konwertera.
 			Nazwa kontenera to nazwa pliku *.exe programu bez rozszerzenia, zapisana małymi literami, ze spacjami zastąpionymi przez "_"
@@ -103,8 +108,9 @@
 			kontenera <wkhtmltopdf>, program używa wbudowanych ustawień, takich samych jak poniżej.
 			-->
 			<wkhtmltopdf>
-				<!-- współczynnik wykorzystywany do obliczania wartości pola {Zoom} (por. komentarz poniżej). Domyślnie: 1 -->
-				<ScaleCorrection>1.25</ScaleCorrection>
+				<!-- współczynnik wykorzystywany do obliczania wartości pola {Zoom} (por. komentarz poniżej). Domyślnie: 1 . 
+						Dla Wkhtml rozmiary logo i wysokości sekcji zgadzają się najlepiej z WebView2 dla 1.27 -->
+				<ScaleCorrection>1.27</ScaleCorrection>
 				<!-- Argumenty programu.
 				Dla większej czytelności, w tym elemencie:
 					- można używać znaków nowej linii (LF, CRLF) - program je zignoruje;
@@ -112,12 +118,18 @@
 					  // musi rozpoczynać linię albo być poprzedzone odstępem (dlatego np. "http://..." nie jest komentarzem);
 					- można używać tabulacji (program je zignoruje).
 
-				W <Arguments> można używać pól z wartościami z elementu <Export>: {MarginTop}, {MarginBottom}, {MarginLeft}, {MarginRight},
-				{PageWidth}, {PageHeight} (liczby z kropką jako separatorem dziesiętnym), oraz następujących pól obliczanych:
+				W <Arguments> można używać pól z wartościami z elementu <Export>: {MarginTop}, {MarginBottom}, {MarginLeft}, {MarginRight}
+				(liczby z kropką jako separatorem dziesiętnym), oraz następujących pól obliczanych:
 				{Zoom} - skala strony: wynik <ScaleFactor> * <ScaleCorrection> z kontenera konwertera, zaokrąglony do 2 miejsc dziesiętnych.
 						Wynik jest zamieniany na tekst z kropką jako separatorem dziesiętnym ("InvariantCulture"),
 				{Orientation} - "portrait" lub "landscape" w zależności od ustawienia <Landscape> z elementu <Export>
-				{PageSize} - wartość z elementu <PageSize> z kontenera <CLI> (np. "A4", "Letter" itp.)
+				{PageSize} - nazwa formatu strony z elementu <PageSize> z <Export> (np. "A4", "Letter"; domyślnie "A4"),
+				{PageWidth}, {PageHeight} - wymiary strony z elementów <PageWidth> i <PageHeight> z <Export> (liczby z kropką).
+						Pola rozmiaru strony wykluczają się: gdy w <Export> podano oba wymiary, {PageSize} nie ma wartości,
+						a w przeciwnym razie nie mają wartości {PageWidth} i {PageHeight}. Dlatego w <Arguments> można umieścić linie z obydwoma wariantami.
+				{Path:ścieżka} - pełna ścieżka do pliku lub folderu (np. dodatkowego arkusza CSS). Jak wszędzie w tej konfiguracji, ścieżka względna
+						jest liczona od folderu InvoiceViewer.exe, a w ścieżce można używać zmiennych środowiskowych (np. %temp%).
+						Przykład (argument wkhtmltopdf user-style-sheet): "{Path:Styles\Fix.css}". Ścieżka nie może zawierać znaku "}". Program nie sprawdza, czy plik istnieje.
 				W nazwach pól wielkość liter ma znaczenie. Tekst w nawiasach klamrowych, który nie jest nazwą jednego z tych pól
 				(np. pole nagłówka konwertera), pozostaje bez zmian.
 				Linia z polem, które nie ma wartości (np. {MarginTop}, gdy w <Export> nie ma elementu <MarginTop>), jest pomijana w całości:
@@ -133,8 +145,10 @@
 				<Arguments>
 					<![CDATA[
 					//Formatowanie strony - argumenty niezależne od tego, czy program jest wywoływany osobno dla każdego pliku, czy w sesji poleceń (w trybie responsywnym stdin)
-					//Rozmiar i orientacja strony:
+					//Rozmiar i orientacja strony (nazwa formatu albo niestandardowe wymiary - por. komentarz powyżej):
 					--page-size {PageSize}
+					--page-width {PageWidth}in
+					--page-height {PageHeight}in
 					--orientation {Orientation}
 					--zoom {Zoom}
 					//Marginesy:
@@ -156,6 +170,10 @@
 					//Pliki HTML faktur nie zawierają skryptów: bez domyślnego oczekiwania 200 ms na JavaScript po wczytaniu każdego pliku
 					//(konwersja jest wtedy kilka razy szybsza)
 					--javascript-delay 0
+
+					//Dodatkowy arkusz stylów (korekty wyglądu wizualizacji w PDF). Jego reguły muszą mieć klauzulę !important,
+					//inaczej przegrywają ze stylami pliku HTML. Pole {Path:...} zamienia ścieżkę względną (od folderu programu) na pełną.
+					--user-style-sheet "{Path:..\..\..\tests\WkhtmlFix.css}"
 					]]>
 				</Arguments>
 				<!-- Obecność elementu <SessionMode> oznacza, że program ma być uruchamiany w trybie responsywnym stdin (w sesji poleceń):
@@ -190,7 +208,7 @@
 			<!-- Testowe ustawienia konwertera Html2Pdf (wywołanie: htmlToPdfCmd "<ścieżka>\Html2Pdf.exe") -->
 			<html2pdf>
 				<!-- współczynnik wykorzystywany do obliczania wartości pola {Zoom} -->
-				<ScaleCorrection>0.9</ScaleCorrection>
+				<ScaleCorrection>1.0</ScaleCorrection>
 
 				<!-- Argumenty programu. -->
 				<Arguments>
@@ -203,6 +221,8 @@
 					//Kwestie nagłówka, stopki, itp. - w pliku konfiguracji html2pdf.exe.
 
 					--Page:Size "{PageSize} {Orientation}"
+					//Niestandardowe wymiary (CSS nie pozwala dodać do nich orientacji: dla strony poziomej podaj w <Export> zamienione wymiary)
+					--Page:Size "{PageWidth}in {PageHeight}in"
 					--Page:Scale {Zoom}
 					--Page:Margin "{MarginTop}in {MarginRight}in {MarginBottom}in {MarginLeft}in"
 					]]>

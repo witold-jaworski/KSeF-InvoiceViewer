@@ -410,12 +410,11 @@ namespace InvoiceViewer
 		{ 
 			CoreWebView2PrintSettings prn = webViewHTML.CoreWebView2.Environment.CreatePrintSettings();
 
-			settings.PdfApplyPrintSettings(prn);
-
 			bool isSuccessful = false;
 			string error = null;
 			try
 			{
+				settings.PdfApplyPrintSettings(prn); //może zgłosić wyjątek (np. nieznana nazwa formatu strony w <PageSize>)
 				isSuccessful = await webViewHTML.CoreWebView2.PrintToPdfAsync(path, prn); //false: nie udało się utworzyć pliku
 				//Dodatkowa kontrola, wspólna dla wszystkich konwerterów: czy plik PDF jest kompletny (zwykle - od razu)
 				if (isSuccessful && !Html2Pdf.ExProcessor.WaitForCompletePdf(path, timeoutMiliseconds: 2000, checkMiliseconds: 50))

@@ -58,6 +58,7 @@ Program pracuje w dwóch trybach:
 | `tests\data\` | dane testowe: przykładowe faktury FA(3) z oficjalnego API (XML + PDF) |
 | `tests\Config.Test.xml` | konfiguracja programu na danych testowych |
 | `tests\Test-BatchToPdf.ps1` | test trybu wsadowego (XML → PDF) na danych z `tests\data\` |
+| `tests\PDF-*.bat` | uruchomienie tego testu z wybranym konwerterem (np. `PDF-WebView2.bat`, `PDF-wkhtmltopdf.bat`) – do porównywania wyników w `tests\data\batch_results\` |
 | `docs\TechnicalNotes.md` | szczegółowy opis techniczny |
 | `docs\Invoice Viewer.pdf` | instrukcja użytkownika |
 

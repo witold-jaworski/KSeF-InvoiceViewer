@@ -2,6 +2,7 @@
 *.cs diff=csharp
 *.sln text eol=crlf
 *.csproj text eol=crlf
+*.bat text eol=crlf
 *.pdf binary
 *.png binary
 *.doc binary

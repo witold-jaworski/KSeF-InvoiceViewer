@@ -320,11 +320,13 @@ namespace InvoiceViewer
 
 			prn.ScaleFactor = Convert.ToDouble(GetNode(pdf, "ScaleFactor", defaultValue: 1.0));
 
-			value = Convert.ToDouble(GetNode(pdf, "PageWidth", defaultValue:-1));
-			if (value > 0) prn.PageWidth = value;
-
-			value = Convert.ToDouble(GetNode(pdf, "PageHeight", defaultValue: -1));
-			if (value > 0) prn.PageHeight = value;
+			//Rozmiar strony: WebView2 ma tylko PageWidth i PageHeight (domyślnie 8.5 x 11 cala, czyli Letter),
+			//więc nazwę formatu z <PageSize> (domyślnie A4) zamieniamy na wymiary
+			var format = Html2Pdf.PageFormat.FromExport(pdf);
+			if (format.Width == null)
+				throw new ArgumentException(Program.Label("Exception.UnknownPageSize", new Program.Args { { "%name%", format.Name } }));
+			prn.PageWidth = format.Width.Value;
+			prn.PageHeight = format.Height.Value;
 
 			value = Convert.ToDouble(GetNode(pdf, "MarginTop", defaultValue: -1));
 			if (value > 0) prn.MarginTop = value;

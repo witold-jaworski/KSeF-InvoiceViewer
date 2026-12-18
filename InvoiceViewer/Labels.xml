@@ -298,6 +298,18 @@
 		<en>Could not create the PDF file with the invoice visualization.</en>
 	</Message.PdfFailed>
 
+	<!-- Nieznana nazwa formatu strony w elemencie <Export>/<PageSize> konfiguracji (konwersja do PDF w WebView2) -->
+	<Exception.UnknownPageSize>
+		<pl>Nieznany format strony w elemencie &lt;Export&gt;/&lt;PageSize&gt; konfiguracji: "%name%". Dozwolone: A0..A10, B0..B10, Letter, Legal, Tabloid (inny rozmiar: elementy &lt;PageWidth&gt; i &lt;PageHeight&gt;, w calach).</pl>
+		<en>Unknown page format in the &lt;Export&gt;/&lt;PageSize&gt; element of the configuration: "%name%". Allowed: A0..A10, B0..B10, Letter, Legal, Tabloid (other sizes: the &lt;PageWidth&gt; and &lt;PageHeight&gt; elements, in inches).</en>
+	</Exception.UnknownPageSize>
+
+	<!-- Błędna ścieżka w polu {Path:...} argumentów konwertera zewnętrznego (Export/CLI/<program>/<Arguments> lub <ArgsPrefix>) -->
+	<Exception.InvalidPathField>
+		<pl>Nieprawidłowa ścieżka w polu {Path:%path%} argumentów konwertera (konfiguracja: &lt;Export&gt;/&lt;CLI&gt;): %message%</pl>
+		<en>Invalid path in the {Path:%path%} field of the converter arguments (configuration: &lt;Export&gt;/&lt;CLI&gt;): %message%</en>
+	</Exception.InvalidPathField>
+
 	<!-- Źródło błędu wyświetlane, gdy komunikat pochodzi z elementu <DodatkowaWalidacja> -->
 	<Label.ExtraValidation>
 		<pl>dodatkowa weryfikacja</pl>

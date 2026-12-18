@@ -33,6 +33,7 @@ Projekt `InvoiceViewer` (WinForms, .NET Framework 4.8, `WinExe`). Główne klasy
 | `Html2Pdf.Converter` | `Html2Pdf\Converter.cs` | Wsadowa konwersja HTML→PDF bez okna programu. Dobiera „procesor” (`ExProcessor`). |
 | `Html2Pdf.ExProcessor` | `Html2Pdf\ExProcessor.cs` | Abstrakcyjna klasa bazowa procesorów; raportuje wynik do `StepfileLogger`. Implementacje: `External` (konwerter uruchamiany osobno dla każdego pliku), `ExternalSession` (konwerter w trybie responsywnym stdin: jeden proces, sesja poleceń przez standardowe wejście), `HtmlOnly` (argument `toHtml`: wynikiem jest sam plik HTML), `None` (tylko zgłasza błąd dla każdego pliku). |
 | `Html2Pdf.ConverterProfile` | `Html2Pdf\ConverterProfile.cs` | Ustawienia zewnętrznego konwertera z `Export/CLI` i jego kontenera (`<wkhtmltopdf>` itp.): argumenty po wypełnieniu pól, `<SessionMode>` (kodowanie, wzorce komunikatów), limit bezczynności. Zawiera wbudowane ustawienia wkhtmltopdf. |
+| `Html2Pdf.PageFormat` | `Html2Pdf\PageFormat.cs` | Rozmiar strony z `<Export>`, wspólny dla wszystkich konwerterów: nazwa formatu (`<PageSize>`, domyślnie A4) przełożona na wymiary w calach (WebView2 ma tylko `PageWidth`/`PageHeight`, domyślnie Letter) albo format niestandardowy (`<PageWidth>` + `<PageHeight>`). |
 | `StepfileLogger` | `StepfileLogger.cs` | Raportowanie „krok po kroku” postępu zadania wsadowego (pliki w folderze `<stepfiles>`). Współpracuje z klasą `StepwiseBatch` w kodzie VBA programu Connector. |
 | `SingleInstance` | `SingleInstance.cs` | Tryb interaktywny: ponowne uruchomienie z identycznymi argumentami w tej samej sesji Windows (nazwany `Mutex` `Local\InvoiceViewer-<skrót ścieżki programu i argumentów>`) tylko wysuwa na wierzch okno pierwszej instancji (nazwane zdarzenie `…-activate`) i kończy działanie. |
 | `AboutBox` | `AboutBox.cs` | Okno „O programie” – dane pobiera z atrybutów zestawu (`Properties\AssemblyInfo.cs`). |
@@ -145,7 +146,7 @@ Główne elementy (wszystkie z kontenera `<config>`):
 | `<stepfiles>`, `<filesEncode>` | Folder raportów „krok po kroku” i kodowanie plików tekstowych: listy faktur dla `toPDF @plik` i raportów (domyślnie `utf-8`; akceptowana jest też nazwa `<stepfilesEncode>`). |
 | `<ImportErrorTemplate>` | Opcjonalny: szablon pliku `*.err`, zastępującego w trybie interaktywnym uszkodzony plik `*.xml` (por. [Przepływ danych](#przepływ-danych)). Zawiera tekst XML jednego elementu (np. `<Faktura xmlns="{XSDns}">` z `<Error>`), ujęty w obowiązkową sekcję `<![CDATA[`…`]]>` (plik konfiguracji pozostaje czytelny w przeglądarce, a szablon jest wczytywany jako XML dopiero po wypełnieniu pól – np. `xmlns="{XSDns}"`; bez CDATA program zgłasza błąd konfiguracji). Pola: `{nazwa}` – wartość elementu konfiguracji, `{Label.nazwa}` – tekst z `Labels.xml` (w bieżącym języku), `{*errno*}` – kod błędu (HResult, hex), `{*message*}` – komunikat. Komentarze i odstępy na początku/końcu linii są pomijane, a linie tekstu – łączone w jedną (rozdzielone spacją). |
 | `<UI>` | `listWidth`, `noHTML`/`noPDF` (atrybut `reversible`), `allowDeleteCommand`, `btnSave`/`btnCopy`/`btnSend` (atrybuty `pdf`, `to`), `btnPrint`, oraz domyślna geometria okna (`width`, `height`, `left`, `top`, `zoomPDF`, `zoomHTML`, `splitter`). |
-| `<Export>` | Ustawienia „wydruku” do PDF (wymiary w calach): `HeaderExtraSpace`, `HeaderAndFooter`, `Landscape`, `Margin*`, `ScaleFactor`, `PageWidth`/`PageHeight`; podsekcja `<CLI>` – `Timeout` (sekundy bezczynności konwertera; akceptowany też dawny zapis `Timeout/IdleSeconds`), `PageSize` oraz kontenery konwerterów (np. `<wkhtmltopdf>`: `ScaleCorrection`, `Arguments`, `SessionMode`) – por. [Tryb wsadowy](#tryb-wsadowy-html--pdf). `HeaderAndFooter` i `FooterUri` dotyczą tylko WebView2. |
+| `<Export>` | Ustawienia „wydruku” do PDF (wymiary w calach): `HeaderExtraSpace`, `HeaderAndFooter`, `Landscape`, `Margin*`, `ScaleFactor`, `PageSize` (nazwa formatu: A0–A10, B0–B10, Letter, Legal, Tabloid; domyślnie A4 – dla wszystkich konwerterów, w WebView2 zamieniana na wymiary przez `Html2Pdf.PageFormat`; nieznana nazwa = błąd konwersji w WebView2), `PageWidth`/`PageHeight` (oba > 0: format niestandardowy, ma pierwszeństwo przed `PageSize`); podsekcja `<CLI>` – `Timeout` (sekundy bezczynności konwertera; akceptowany też dawny zapis `Timeout/IdleSeconds`) oraz kontenery konwerterów (np. `<wkhtmltopdf>`: `ScaleCorrection`, `Arguments`, `SessionMode`) – por. [Tryb wsadowy](#tryb-wsadowy-html--pdf). `HeaderAndFooter` i `FooterUri` dotyczą tylko WebView2. |
 
 Uwagi:
 - `HeaderExtraSpace` jest mnożony przez `ScaleFactor`; używa go także eksport do HTML – ustaw 0, gdy nie używasz PDF.
@@ -170,10 +171,18 @@ dla którego program ma wbudowane ustawienia (`ConverterProfile.DefaultWkHtmlToP
 Linia poleceń konwertera: `[<ArgsPrefix>] [<Arguments>] [args z htmlToPdfCmd]` (`External`: `[<Arguments>] [args] "*html*" "*pdf*"`).
 Tekst `<Arguments>`/`<ArgsPrefix>` (`ConverterProfile.ExpandArguments()`): linie łączone spacją, odstępy i tabulacje na brzegach
 pomijane, komentarz `//` do końca linii (gdy rozpoczyna linię lub poprzedza go odstęp, poza cudzysłowem – `http://` nie jest komentarzem).
-Pola: `{MarginTop}`, `{MarginBottom}`, `{MarginLeft}`, `{MarginRight}`, `{PageWidth}`, `{PageHeight}` (z `<Export>`), `{Zoom}`
-(`ScaleFactor` × `ScaleCorrection`, 2 miejsca), `{Orientation}` (`portrait`/`landscape`), `{PageSize}` (`CLI/PageSize`, domyślnie `A4`);
+Pola: `{MarginTop}`, `{MarginBottom}`, `{MarginLeft}`, `{MarginRight}` (z `<Export>`), `{Zoom}`
+(`ScaleFactor` × `ScaleCorrection`, 2 miejsca), `{Orientation}` (`portrait`/`landscape`), `{PageSize}` albo `{PageWidth}`/`{PageHeight}`
+(`PageFormat`: dla formatu nazwanego tylko `{PageSize}`, dla niestandardowego tylko wymiary – więc w `<Arguments>` mogą być linie z obydwoma wariantami);
 liczby z kropką. Wielkość liter ma znaczenie, inne `{...}` (np. pola nagłówka konwertera) zostają bez zmian. Linia z polem bez wartości
 (np. brak `<MarginTop>`) jest pomijana w całości.
+Pole `{Path:ścieżka}` (`ExpandPath()`) daje pełną ścieżkę: `Path.GetFullPath(Program.FullPath(...))`, czyli zmienne środowiskowe,
+ścieżka względna od folderu programu i normalizacja `..\`. Proces konwertera nie ma ustawianego `WorkingDirectory`, więc ścieżka względna
+podana bez tego pola byłaby liczona od folderu bieżącego wywołującego. Oba rodzaje pól są zastępowane jednym wyrażeniem regularnym
+(wstawiona ścieżka nie jest ponownie przeszukiwana); ścieżka nie może zawierać `}`. Błędna ścieżka → `ArgumentException`
+(`Exception.InvalidPathField`); istnienia pliku program nie sprawdza.
+Przykład: `tests\Config.Test.xml` – `--user-style-sheet "{Path:..\..\..\tests\WkhtmlFix.css}"`. wkhtmltopdf traktuje ten plik jako
+arkusz użytkownika, a ten przegrywa ze stylami pliku HTML, więc jego reguły muszą mieć `!important`.
 
 Sesja poleceń (`ExternalSession`): proces startuje przy pierwszym pliku (i po każdym zakończeniu procesu), stdin/stdout/stderr są przekierowane
 (wyjścia czytane w osobnych wątkach), kodowanie `<Encoding>` (`ANSI` = `Encoding.Default`, domyślnie UTF-8 bez BOM). Gdy jest wzorzec `<Ready>`,
