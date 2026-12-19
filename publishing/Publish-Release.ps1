@@ -21,6 +21,7 @@
 	     Program\  - program, Labels.xml, Config.xml (ze ścieżkami dostosowanymi do tego układu folderów), WkhtmlFix.css
 	     XSLT\, XSD\ - arkusze wizualizacji i schematy
 	     Dane\     - 25 przykładowych faktur FA(3) (xmls\, pdfs\) i pusty folder logs\
+	     Invoice Viewer.bat - otwiera program z przykładowymi fakturami (kopia z publishing/package)
 	     Invoice Viewer.pdf, Spis zmian.txt, LICENSE.txt, THIRD-PARTY-NOTICES.txt, WebView2-NOTICE.txt
 	6. Po potwierdzeniu: commit i push docs/Invoice Viewer.pdf (gdy się zmienił), przeniesienie pliku ZIP do publishing/Releases,
 	   znacznik v<wersja> (wysłany do origin) i wydanie na GitHub z plikiem ZIP.
@@ -345,6 +346,7 @@ foreach ($kind in @(@('xmls', 'xml'), @('pdfs', 'pdf'))) {
 }
 New-Item -ItemType Directory -Path (Join-Path $packageDir 'Dane\logs') -Force | Out-Null
 
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'package\Invoice Viewer.bat') -Destination $packageDir
 Copy-Item -LiteralPath $manualPdf -Destination (Join-Path $packageDir 'Invoice Viewer.pdf')
 Copy-Item -LiteralPath (Join-Path $repoRoot 'InvoiceViewer\Spis zmian.txt') -Destination $packageDir
 Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination (Join-Path $packageDir 'LICENSE.txt')

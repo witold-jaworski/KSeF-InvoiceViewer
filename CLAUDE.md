@@ -99,5 +99,6 @@ kompilacja Release → podpis `InvoiceViewer.exe` (`sign.bat` na dysku `U:`) →
 commit i push PDF, ZIP do `Releases\`, znacznik `v<wersja>`, wydanie na GitHub z opisem ze `Spis zmian.txt` (pierwsze: jedno stałe zdanie).
 - `TestBuild.bat` = `-DryRun`: nic nie publikuje i nie zmienia `docs\`. `-NoSign` (tylko z `-DryRun`) pomija podpis.
 - Podpis i właściwą publikację uruchamia autor; Claude – najwyżej `-DryRun -NoSign`.
+- `publishing\package\Invoice Viewer.bat` trafia do głównego folderu pakietu (otwiera program z fakturami z `Dane\`); działa tylko tam.
 - Pakiet ma własny układ folderów (`Program\`, `XSLT\`, `XSD\`, `Dane\`): skrypt zamienia w kopii `Config.xml` ścieżki `..\..\..\`.
   Po dodaniu do `Config.xml` nowej ścieżki sprawdź tę zamianę.
