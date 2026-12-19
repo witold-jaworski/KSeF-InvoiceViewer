@@ -96,7 +96,7 @@ Oryginał: `U:\Documents\ZigZak\KSeF\Invoice Viewer\KSeF Invoice Viewer.doc` (`U
 
 `publishing\Publish-Release.ps1` (uruchamia go `Publish.bat`; pełny opis w nagłówku skryptu): kontrola repozytorium → instrukcja PDF →
 kompilacja Release → podpis `InvoiceViewer.exe` (`sign.bat` na dysku `U:`) → `Builds\KSeF-InvoiceViewer-<wersja>.zip` → po potwierdzeniu:
-commit i push PDF, ZIP do `Releases\`, znacznik `v<wersja>`, wydanie na GitHub z opisem ze `Spis zmian.txt`.
+commit i push PDF, ZIP do `Releases\`, znacznik `v<wersja>`, wydanie na GitHub z opisem ze `Spis zmian.txt` (pierwsze: jedno stałe zdanie).
 - `TestBuild.bat` = `-DryRun`: nic nie publikuje i nie zmienia `docs\`. `-NoSign` (tylko z `-DryRun`) pomija podpis.
 - Podpis i właściwą publikację uruchamia autor; Claude – najwyżej `-DryRun -NoSign`.
 - Pakiet ma własny układ folderów (`Program\`, `XSLT\`, `XSD\`, `Dane\`): skrypt zamienia w kopii `Config.xml` ścieżki `..\..\..\`.

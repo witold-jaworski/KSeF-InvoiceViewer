@@ -10,7 +10,8 @@
 .DESCRIPTION
 	Kroki:
 	1. Kontrola: gałąź main, brak niezatwierdzonych zmian, main zgodny z origin/main, brak znacznika (tag) dla tej wersji,
-	   dostępny i zalogowany GitHub CLI (gh). Numer wersji z AssemblyFileVersion, opis zmian z "InvoiceViewer/Spis zmian.txt".
+	   dostępny i zalogowany GitHub CLI (gh). Numer wersji z AssemblyFileVersion, opis zmian z "InvoiceViewer/Spis zmian.txt"
+	   (tylko pierwsze wydanie ma stały, jednozdaniowy opis).
 	2. Instrukcja użytkownika: w folderze dokumentu Word ($ManualDoc) nie może być pliku update.docm (zmian czekających na przegląd),
 	   a dokument nie może być otwarty ani zawierać niezatwierdzonych zmian z trybu recenzji. Eksport *.doc do docs/Invoice Viewer.pdf
 	   (z nadpisaniem). Eksport jest pomijany, gdy *.doc nie zmienił się od ostatniego commitu tego pliku PDF.
@@ -145,6 +146,17 @@ function Get-ReleaseNotes([string]$version) {
 	return $text
 }
 
+#Zwraca treść opisu wydania na GitHub (Markdown)
+#Argumenty:
+#	notes: opis wersji ze "Spis zmian.txt" (por. Get-ReleaseNotes)
+#	isFirst: $true dla pierwszego wydania: nie ma poprzedniej wersji, więc opis zmian nic by użytkownikowi nie mówił
+function Get-ReleaseBody([string]$notes, [bool]$isFirst) {
+	if ($isFirst) { return 'Pierwsza wersja udostępniona publicznie.' }
+	#Znaki specjalne Markdown są poprzedzane "\" (inaczej np. nazwy elementów <Arguments> zniknęłyby z opisu jako znaczniki HTML)
+	return "**Aktualizacja:** pakiet zawiera przykładowy plik ``Program\Config.xml``. Nie nadpisuj nim własnej konfiguracji.`n`n" +
+		[regex]::Replace($notes, '[\\*_<>\[\]`~]', '\$0')
+}
+
 #Eksportuje dokument Word do PDF (zakładki z nagłówków, jakość do druku). Word pracuje w osobnym procesie (Start-Job)
 #z limitem czasu $ManualTimeout: ukryty Word, który się zawiesił, zatrzymałby skrypt na zawsze.
 #Argumenty:
@@ -228,6 +240,9 @@ if ($head -ne $remote) { Stop-OrWarn 'main różni się od origin/main (wyślij 
 $version = Get-Version
 $tag = "v$version"
 $notes = Get-ReleaseNotes $version
+#Pierwsze wydanie: na GitHub nie ma jeszcze żadnego znacznika wersji
+$isFirst = @(Invoke-Git @('ls-remote', '--tags', 'origin', 'refs/tags/v*')).Count -eq 0
+$body = Get-ReleaseBody $notes $isFirst
 Write-Host "Wersja: $version (znacznik $tag, commit $($head.Substring(0, 7)))"
 
 if (@(Invoke-Git @('tag', '--list', $tag)).Count -gt 0) { Stop-OrWarn "znacznik $tag już istnieje lokalnie." }
@@ -375,7 +390,7 @@ Write-Host ("Utworzony plik: {0} ({1:N0} KB)" -f $zip, ((Get-Item -LiteralPath $
 
 Write-Host ""
 Write-Host "Opis wydania:" -ForegroundColor Cyan
-Write-Host $notes
+Write-Host $body
 
 if ($DryRun) {
 	Write-Host ""
@@ -409,9 +424,6 @@ Invoke-Git @('tag', '-a', $tag, '-m', "Wersja $version") | Out-Null
 Invoke-Git @('push', '--quiet', 'origin', $tag) | Out-Null
 
 Write-Step 'Wydanie na GitHub'
-#Znaki specjalne Markdown są poprzedzane "\" (inaczej np. nazwy elementów <Arguments> zniknęłyby z opisu jako znaczniki HTML)
-$body = "**Aktualizacja:** pakiet zawiera przykładowy plik ``Program\Config.xml``. Nie nadpisuj nim własnej konfiguracji.`n`n" +
-	[regex]::Replace($notes, '[\\*_<>\[\]`~]', '\$0')
 [IO.File]::WriteAllText($notesFile, $body, (New-Object Text.UTF8Encoding $false))
 & gh release create $tag $zip --verify-tag --title "KSeF Invoice Viewer $version" --notes-file $notesFile
 if ($LASTEXITCODE -ne 0) {
