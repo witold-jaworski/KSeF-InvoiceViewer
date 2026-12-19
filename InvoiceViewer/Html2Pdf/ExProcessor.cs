@@ -49,9 +49,9 @@ namespace InvoiceViewer.Html2Pdf
 			Program.BatchLogger?.LogFailure(Path.GetFileName(pdfFilePath), $"Plik '{Path.GetFileName(pdfFilePath)}' nie powstał lub jest niekompletny.");
 		}
 
-		//Limity czasu oczekiwania na wynik konwertera (z konfiguracji: Export/CLI/Timeout)
+		//Limity czasu oczekiwania na wynik konwertera (z konfiguracji: Export/CLI/Timeout i Export/CLI/CheckInterval)
 		protected int _idleLimitSeconds = 5;	//Limit bezczynności (po tym czasie uznajemy, że konwerter się zawiesił, lub że plik PDF już nie powstanie)
-		protected int _checkMiliseconds = 100;	//interwał sprawdzania rezultatów działania (pliku *.pdf)
+		protected int _checkMiliseconds = 50;	//interwał sprawdzania rezultatów działania (pliku *.pdf)
 
 		//Przepisuje limity czasu oczekiwania z ustawień konwertera
 		protected void SetTimeouts(ConverterProfile profile)

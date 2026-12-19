@@ -7,6 +7,3 @@
 .width-I { width: 4% !important; }      /* było 3% */
 /* .width-rem (35%) pozostaje bez zmian */
 
-/* pola w dwóch kolumnach (np. sekcja "Szczegóły"): gdy lewe pole zajmuje dwie linie, następne lewe pole trafiało obok niego, na prawą stronę.
-   Teraz zawsze zaczyna się pod poprzednim lewym polem. */
-.section-data .label-data-info--half:nth-child(odd) { clear: left !important; }

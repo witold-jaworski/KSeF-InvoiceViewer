@@ -336,6 +336,8 @@ dla której wkhtmltopdf jest szczególnym przypadkiem, różniącym się od inny
   Reguły tego arkusza muszą mieć klauzulę !important: wkhtmltopdf traktuje go jak arkusz użytkownika, który przegrywa ze stylami pliku HTML.
 - nowe: Export/CLI/<Timeout> (liczba sekund bezczynności konwertera, domyślnie 5).
   Dotychczasowy zapis <Timeout><IdleSeconds>...</IdleSeconds></Timeout> jest nadal akceptowany.
+- nowe: opcjonalny Export/CLI/<CheckInterval> (co ile milisekund program sprawdza stan konwertera i kompletność pliku PDF, domyślnie 50).
+  Dotychczasowy zapis <Timeout><CheckMiliseconds>...</CheckMiliseconds></Timeout> jest nadal akceptowany (<CheckInterval> ma pierwszeństwo).
 - tests\Config.Test.xml: przykładowe ustawienia drugiego konwertera (<html2pdf>), z tymi samymi sekcjami co InvoiceViewer\Config.xml
 
 UWAGA - zmiany w działaniu programu:
@@ -344,13 +346,13 @@ UWAGA - zmiany w działaniu programu:
 - wkhtmltopdf wskazany w htmlToPdfCmd jest teraz uruchamiany tak samo, jak wkhtmltopdf.exe w folderze programu: w trybie responsywnym stdin,
   z ustawieniami z kontenera <wkhtmltopdf> (dotąd: osobno dla każdego pliku, tylko z argumentami z htmlToPdfCmd)
 - gdy w konfiguracji nie ma kontenera <wkhtmltopdf>, program używa wbudowanych ustawień (takich samych jak w Config.xml): strona A4 (dotąd Letter),
-  zoom = ScaleFactor * 1.25 (dotąd 1.3), nagłówek i stopka zawsze (Export/HeaderAndFooter dotyczy teraz tylko konwersji w WebView2)
+  zoom = ScaleFactor * 1.27 (dotąd 1.3), nagłówek i stopka zawsze (Export/HeaderAndFooter dotyczy teraz tylko konwersji w WebView2)
 - WebView2 (tryb wsadowy i eksport PDF w trybie interaktywnym) tworzy domyślnie strony A4 (dotąd: Letter, gdy w <Export> nie było
   <PageWidth> i <PageHeight>). Sam <PageWidth> albo sam <PageHeight> (bez drugiego wymiaru) jest teraz pomijany.
 - ustawienia wkhtmltopdf (Config.xml i wbudowane) zawierają argument --javascript-delay 0: wkhtmltopdf nie czeka już domyślnych 200 ms
   na JavaScript po wczytaniu każdego pliku (pliki HTML faktur nie mają skryptów), więc konwersja jest ok. 5 razy szybsza (ok. 50 zamiast 250 ms na plik)
 - dawny element Export/CLI/<WkHtmlToPdf> (Zoom, PageSize, Header, Footer, OtherArguments; w przykładowym Config.xml był wyłączony sekcją CDATA)
-  i Export/CLI/Timeout/CheckMiliseconds są ignorowane
+  jest ignorowany
 
 Zmienione moduły: Html2Pdf\Converter.cs, Html2Pdf\ExProcessor.cs, Html2Pdf\External.cs, Html2Pdf\ConverterProfile.cs (nowy), Html2Pdf\ExternalSession.cs (nowy),
 Html2Pdf\WkHtmlToPdf.cs (usunięty), Html2Pdf\PageFormat.cs (nowy), SerializableSettings.cs (usunięte WkHtmlToPdfPrintSettings(),

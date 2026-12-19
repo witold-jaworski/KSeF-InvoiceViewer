@@ -44,14 +44,14 @@ namespace InvoiceViewer.Html2Pdf
 		//Limit bezczynności konwertera w sekundach (Export/CLI/Timeout)
 		public int TimeoutSeconds { get; private set; } = 5;
 
-		//Interwał sprawdzania stanu konwertera / pliku PDF w milisekundach (wewnętrzny; dawniej Export/CLI/Timeout/CheckMiliseconds)
+		//Interwał sprawdzania stanu konwertera / pliku PDF w milisekundach (Export/CLI/CheckInterval; starszy zapis: Export/CLI/Timeout/CheckMiliseconds)
 		public int CheckMiliseconds { get; private set; } = 50;
 
 		//Wbudowane ustawienia wkhtmltopdf.exe: używane, gdy w konfiguracji nie ma kontenera <wkhtmltopdf>
 		//(takie same jak w przykładowym pliku Config.xml)
 		private const string DefaultWkHtmlToPdf = @"
 			<wkhtmltopdf>
-				<ScaleCorrection>1.25</ScaleCorrection>
+				<ScaleCorrection>1.27</ScaleCorrection>
 				<Arguments>
 					--page-size {PageSize}
 					--page-width {PageWidth}in
@@ -106,9 +106,13 @@ namespace InvoiceViewer.Html2Pdf
 				string seconds = timeout.SelectSingleNode("IdleSeconds")?.InnerText ?? (timeout.SelectSingleNode("*") == null ? timeout.InnerText : null);
 				double? value = ParseNumber(seconds);
 				if (value.HasValue && value.Value > 0) profile.TimeoutSeconds = (int)Math.Ceiling(value.Value);
-				value = ParseNumber(timeout.SelectSingleNode("CheckMiliseconds")?.InnerText);
-				if (value.HasValue && value.Value > 0) profile.CheckMiliseconds = (int)value.Value;
 			}
+
+			//Interwał sprawdzania: <CheckInterval>50</CheckInterval>, albo (starszy format) <Timeout><CheckMiliseconds>50</CheckMiliseconds></Timeout>
+			//(zaokrąglany w górę: wartość 0 oznaczałaby sprawdzanie bez przerw, obciążające procesor)
+			double? interval = ParseNumber(cli?.SelectSingleNode("CheckInterval")?.InnerText)
+							?? ParseNumber(cli?.SelectSingleNode("Timeout/CheckMiliseconds")?.InnerText);
+			if (interval.HasValue && interval.Value > 0) profile.CheckMiliseconds = (int)Math.Ceiling(interval.Value);
 
 			//Kontener z ustawieniami konwertera (szukany po nazwie lokalnej, bez XPath: nazwa pliku nie musi być poprawną nazwą XML)
 			XmlElement container = null;

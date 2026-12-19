@@ -124,6 +124,9 @@
 			<!-- Liczba sekund bezczynności, po której zewnętrzny konwerter jest uznawany za "zawieszony"
 				(dla programu uruchamianego osobno dla każdego pliku: maksymalny czas oczekiwania na kompletny plik PDF po zakończeniu programu) -->
 			<Timeout>5</Timeout>
+			<!-- Opcjonalny: liczba milisekund pomiędzy kolejnymi sprawdzeniami stanu konwersji (domyślnie 50): czy konwerter w trybie responsywnym stdin
+				jeszcze pracuje, oraz czy plik PDF jest już kompletny. Na komunikaty konwertera i zakończenie programu InvoiceViewer reaguje od razu. -->
+			<CheckInterval>50</CheckInterval>
 
 			<!-- Poniżej umieszczamy kontenery z ustawieniami dedykowanymi dla konkretnego konwertera.
 			Nazwa kontenera to nazwa pliku *.exe programu bez rozszerzenia, zapisana małymi literami, ze spacjami zastąpionymi przez "_"
