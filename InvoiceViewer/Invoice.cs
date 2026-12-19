@@ -50,7 +50,7 @@ namespace InvoiceViewer
 		}
 		//Konstruktor
 		//Argumenty:
-		//	fileName: pełna ścieżka do pliku - np. "C:\\Users\\Hyperbook\\Documents\\ZigZak\\Inne\\KSeF\\Testy\\Result\\FV1234_2023.invld"
+		//	fileName: pełna ścieżka do pliku - np. "C:\\Faktury\\Result\\FV1234_2023.invld"
 		public Invoice(string fileName) : base(Path.GetFileNameWithoutExtension(fileName))  //nazwa pliku bez rozszerzenia jest w this.Text
 		{
 			//Inicjalizacja pól klasy:

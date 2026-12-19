@@ -339,6 +339,10 @@ dla której wkhtmltopdf jest szczególnym przypadkiem, różniącym się od inny
 - nowe: opcjonalny Export/CLI/<CheckInterval> (co ile milisekund program sprawdza stan konwertera i kompletność pliku PDF, domyślnie 50).
   Dotychczasowy zapis <Timeout><CheckMiliseconds>...</CheckMiliseconds></Timeout> jest nadal akceptowany (<CheckInterval> ma pierwszeństwo).
 - tests\Config.Test.xml: przykładowe ustawienia drugiego konwertera (<html2pdf>), z tymi samymi sekcjami co InvoiceViewer\Config.xml
+- licencja arkuszy XSLT\Custom\IV*.xslt: MIT (dotąd: CC-BY-SA), tak jak arkusz https://github.com/asoio/ksef-xslt, z którego pochodzą ich początki.
+  Licencje i pochodzenie pozostałych składników opisuje nowy plik THIRD-PARTY-NOTICES.txt
+- kompilacja Release nie tworzy już plików *.pdb i nie kopiuje dokumentacji *.xml bibliotek WebView2 (nie są potrzebne do działania programu)
+- nowe: publishing\Publish-Release.ps1, Publish.bat, TestBuild.bat (pakiet ZIP z programem, arkuszami, schematami i przykładowymi fakturami, wydanie na GitHub)
 
 UWAGA - zmiany w działaniu programu:
 - argumenty linii poleceń konwertera to teraz: [<ArgsPrefix>] [<Arguments>] [argumenty z htmlToPdfCmd "program.exe;argumenty"]: argumentem z htmlToPdfCmd

@@ -37,3 +37,7 @@ tests/data/batch_results/*
 
 # --- Narzędzia pomocnicze (lokalne) ---
 /tools/
+
+# --- Pliki ZIP z publikacji (publishing\*.bat) ---
+/publishing/Builds/
+/publishing/Releases/

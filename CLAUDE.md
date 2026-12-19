@@ -39,6 +39,7 @@ Wersja programu: `InvoiceViewer\Properties\AssemblyInfo.cs` (obecnie 1.3.11).
 - `Labels.xml` – wszystkie teksty UI (`<pl>`, `<en>`); `Config.xml` – przykładowa konfiguracja z komentarzami.
 - `XSD\`, `XSLT\` – schematy i arkusze (`XSLT\Custom\IV*.xslt` = nasz arkusz z edycją; `XSLT\MF\` = arkusz MF).
 - `tests\data\` – 25 przykładowych faktur FA(3) z oficjalnego API (xmls + pdfs) + pliki przypadków szczególnych trybu wsadowego (`xmls\CZYTAJ.txt`); `logs\`, `batch_results\` – wyniki (ignorowane). Celowo nie ma go w Solution Explorer.
+- `publishing\` – `Publish-Release.ps1` (por. „Publikacja”), `Publish.bat`, `TestBuild.bat`; `Builds\`, `Releases\` – pliki ZIP (ignorowane).
 - `docs\` – `TechnicalNotes.md`, `Invoice Viewer.pdf` (instrukcja); prywatne/ignorowane: `Uwagi.txt`, `*.lnk`, `Invoice Viewer.docm`.
 
 ## Build / uruchomienie
@@ -67,16 +68,19 @@ szybki test arkusza: `XslCompiledTransform` (z `XsltSettings(true,true)`) na `te
   ```
   Zachowuj BOM i CRLF plików.
 - `XSLT\Custom\IV*.xslt` to tylko kopia – arkusz jest rozwijany w osobnym projekcie; nie modyfikuj go tutaj bez prośby.
+  Oryginały: `U:\Documents\ZigZak\KSeF\XSL\Custom\` (są tam też prawdziwe faktury – nie kopiuj ich do repozytorium).
+  Licencja arkuszy: MIT (`XSLT\Custom\LICENSE.txt`, z notą o `asoio/ksef-xslt`); zmieniaj oba miejsca jednocześnie.
 - Komentarze w kodzie po polsku; teksty UI tylko przez `Labels.xml` (oba języki).
 - Zmiana funkcjonalna → wpis w `InvoiceViewer\Spis zmian.txt` (data, wersja, zmienione moduły, szczegóły)
   + podniesienie `AssemblyVersion`/`AssemblyFileVersion`.
 - Nowe ustawienie konfiguracji → komentarz w `Config.xml` + opis w `docs/TechnicalNotes.md` i w instrukcji użytkownika.
 - Nie commituj: `docs\Uwagi.txt` (prywatne notatki autora – można czytać), `*.lnk`, `docs\Invoice Viewer.docm`, `bin/`, `obj/`, `packages/`.
-- Git: lokalne repo, gałąź `main`, autor commitów „Witold Jaworski”, stopka `Co-Authored-By` Claude.
+- Repozytorium jest przeznaczone do publikacji: nie commituj prawdziwych faktur, nazw klientów ani lokalnych ścieżek (`C:\Users\...`).
+- Git: gałąź `main`, `origin` = https://github.com/witold-jaworski/KSeF-InvoiceViewer, autor commitów „Witold Jaworski”, stopka `Co-Authored-By` Claude.
 
 ## Instrukcja użytkownika (Word)
 
-Oryginał: `C:\Users\Hyperbook\Documents\ZigZak\KSeF\Invoice Viewer\KSeF Invoice Viewer.doc`
+Oryginał: `U:\Documents\ZigZak\KSeF\Invoice Viewer\KSeF Invoice Viewer.doc` (`U:` to dysk `subst` autora)
 (skrót `docs\KSeF Invoice Viewer.doc.lnk`).
 
 1. Jeżeli obok `*.doc` jest `update.docm` → skopiuj go do `docs\` jako `Invoice Viewer.docm`.
@@ -85,6 +89,15 @@ Oryginał: `C:\Users\Hyperbook\Documents\ZigZak\KSeF\Invoice Viewer\KSeF Invoice
 3. Przy commicie kopiuj `docs\Invoice Viewer.docm` → `update.docm` obok `*.doc` (nadpisz), **tylko gdy `Invoice Viewer.docm` się zmienił**
    (porównaj zawartość, np. `cmp`; brak `update.docm` = zmiana).
    Autor sam przegląda `update.docm` i zapisuje finalny `*.doc`.
-4. Przy każdym **push** wyeksportuj oryginalny `*.doc` (nie `.docm`!) do PDF: Word COM, `Documents.Open` read-only,
-   `ExportAsFixedFormat` (format 17, OptimizeFor print, zakładki z nagłówków) → `docs\Invoice Viewer.pdf`
-   (plik jest w repozytorium, link w `Readme.md`); zatwierdź go przed push, jeżeli się zmienił.
+4. `docs\Invoice Viewer.pdf` (w repozytorium, link w `Readme.md`) tworzy z oryginalnego `*.doc` (nie `.docm`!) skrypt publikacji,
+   a nie zwykły push. `update.docm` obok `*.doc` blokuje publikację, dopóki autor go nie przejrzy i nie usunie.
+
+## Publikacja
+
+`publishing\Publish-Release.ps1` (uruchamia go `Publish.bat`; pełny opis w nagłówku skryptu): kontrola repozytorium → instrukcja PDF →
+kompilacja Release → podpis `InvoiceViewer.exe` (`sign.bat` na dysku `U:`) → `Builds\KSeF-InvoiceViewer-<wersja>.zip` → po potwierdzeniu:
+commit i push PDF, ZIP do `Releases\`, znacznik `v<wersja>`, wydanie na GitHub z opisem ze `Spis zmian.txt`.
+- `TestBuild.bat` = `-DryRun`: nic nie publikuje i nie zmienia `docs\`. `-NoSign` (tylko z `-DryRun`) pomija podpis.
+- Podpis i właściwą publikację uruchamia autor; Claude – najwyżej `-DryRun -NoSign`.
+- Pakiet ma własny układ folderów (`Program\`, `XSLT\`, `XSD\`, `Dane\`): skrypt zamienia w kopii `Config.xml` ścieżki `..\..\..\`.
+  Po dodaniu do `Config.xml` nowej ścieżki sprawdź tę zamianę.
