@@ -1,7 +1,7 @@
 # KSeF Invoice Viewer
 
 Program dla Windows (WinForms, .NET Framework 4.8) do wizualizacji faktur ustrukturyzowanych KSeF
-(schematy FA(2), FA(3)) zapisanych w plikach `*.xml`. Wizualizację tworzy arkusz transformacji XSLT,
+(obecnie w schemacie FA(3)[^1]) zapisanych w plikach `*.xml`. Wizualizację tworzy arkusz transformacji XSLT,
 a wynik (HTML) wyświetla osadzona przeglądarka Edge (WebView2).
 
 Program pracuje w dwóch trybach:
@@ -125,3 +125,5 @@ z arkusza [asoio/ksef-xslt](https://github.com/asoio/ksef-xslt) (MIT, Copyright 
 Komponenty zewnętrzne mają własne licencje: Microsoft WebView2 SDK (licencja typu BSD),
 wkhtmltopdf (LGPL-3.0, nie jest częścią repozytorium). Przykładowe faktury, schematy XSD, arkusze z folderu `XSLT\MF\`,
 słownik krajów i logo KSeF pochodzą z materiałów Ministerstwa Finansów. Szczegóły: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+[^1]:Przełączenie na schemat innego dokumentu wymaga zmiany w pliku konfiguracji, wskazującego przestrzeń nazw oraz plik(i) XSLT. Opcjonalnie, także plik XSD (gdyby miała być możliwa edycja dokumentów w oknie programu). To może być coś zupełnie innego niż faktura, np. UPO. Instancje programu uruchomione z różnymi plikami konfiguracji mogą pokazywać różne rodzaje dokumentów.
