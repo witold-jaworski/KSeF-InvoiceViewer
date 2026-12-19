@@ -60,6 +60,7 @@ Program pracuje w dwóch trybach:
 | `tests\Test-BatchToPdf.ps1` | test trybu wsadowego (XML → PDF) na danych z `tests\data\` |
 | `tests\PDF-*.bat` | uruchomienie tego testu z wybranym konwerterem (np. `PDF-WebView2.bat`, `PDF-wkhtmltopdf.bat`) – do porównywania wyników w `tests\data\batch_results\` |
 | `tests\HTML.bat` | to samo, ale tylko konwersja XML → HTML (bez plików PDF) |
+| `publishing\` | skrypty publikacji: `TestBuild.bat` (próbny pakiet ZIP), `Publish.bat` (wydanie na GitHub) – opis w `Publish-Release.ps1` |
 | `docs\TechnicalNotes.md` | szczegółowy opis techniczny |
 | `docs\Invoice Viewer.pdf` | instrukcja użytkownika |
 
@@ -118,6 +119,9 @@ Pełna lista argumentów, opis pliku konfiguracji i architektury: [docs/Technica
 Program jest udostępniany na licencji [Mozilla Public License 2.0](LICENSE) (MPL-2.0) – tej samej,
 co Mozilla Firefox. Copyright © 2023-2026 Witold Jaworski.
 
+Arkusze wizualizacji `XSLT\Custom\IV*.xslt` są udostępniane na [licencji MIT](XSLT/Custom/LICENSE.txt). Ich początki pochodzą
+z arkusza [asoio/ksef-xslt](https://github.com/asoio/ksef-xslt) (MIT, Copyright © 2023 asoio).
+
 Komponenty zewnętrzne mają własne licencje: Microsoft WebView2 SDK (licencja typu BSD),
-wkhtmltopdf (LGPL-3.0, nie jest częścią repozytorium). Przykładowe faktury, schematy XSD i arkusz
-wizualizacji MF pochodzą z oficjalnych materiałów Ministerstwa Finansów lub są udostępniane na licencjach zgodnych z MPL-2.0.
+wkhtmltopdf (LGPL-3.0, nie jest częścią repozytorium). Przykładowe faktury, schematy XSD, arkusze z folderu `XSLT\MF\`,
+słownik krajów i logo KSeF pochodzą z materiałów Ministerstwa Finansów. Szczegóły: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

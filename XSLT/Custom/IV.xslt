@@ -21,8 +21,10 @@
 	<xsl:variable name='wersja'>1.36</xsl:variable> <!-- numer wersji tego arkusza XSLT -->
 	
 	<!-- 	Szablon tworzący plik HTML o układzie zbliżonym do układu pliku wizualizacji HTML tworzonych przez Aplikację Podatnika (określaną dalej jako "AP")	-->
-	<!--                											Autor: ZigZak Witold Jaworski     		                                                    -->
-	<!--  	             			Udostępniony na licencji CC-BY-SA (patrz. https://creativecommons.org/licenses/by-sa/4.0/)				                    -->
+	<!-- Autor: ZigZak Witold Jaworski
+	     Copyright (c) 2023-2026 Witold Jaworski
+	     Zawiera fragmenty arkusza https://github.com/asoio/ksef-xslt, Copyright (c) 2023 asoio
+	     Licencja MIT: pełna treść w pliku LICENSE.txt obok tego arkusza -->
 	
 	<!-- 																	
 		               						 *Arkusz używa do transformacji funkcji specyficznych dla parsera Microsoft.* 			
