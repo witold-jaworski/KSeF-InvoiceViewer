@@ -9,3 +9,5 @@
 *.docm binary
 *.exe binary
 *.dll binary
+# Statystyki jezykow na GitHub: bez arkuszy XSLT (kopie z osobnego projektu i z MF, wieksze od calego kodu C#)
+/XSLT/** linguist-vendored
